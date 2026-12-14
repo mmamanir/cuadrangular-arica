@@ -1,0 +1,25 @@
+{
+  "name": "futbol-arica",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "setup:organizer": "node --env-file-if-exists=.env.local scripts/setup-organizer.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "better-auth": "1.7.30",
+    "pg": "^8.16.0",
+    "read-excel-file": "9.3.28",
+    "lucide-react": "^1.0.0"
+  }
+}

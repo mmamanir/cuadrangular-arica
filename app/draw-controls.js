@@ -1,0 +1,162 @@
+import { useState } from "react";
+import { CalendarDays, Dice5, FileSpreadsheet, GitMerge, RotateCcw, Shirt, Trophy, UsersRound } from "lucide-react";
+import {
+  SLOTS, TEAM_IDS, availableColors, eligibleForSlot, fixtureTeams,
+  positionLabel, teamName,
+} from "../lib/tournament";
+import { MATCH_LABELS } from "./scoreboard";
+
+export const STEPS = [
+  { id: "roster", label: "Nómina", icon: FileSpreadsheet },
+  { id: "players", label: "Jugadores", icon: UsersRound },
+  { id: "colors", label: "Camisetas", icon: Shirt },
+  { id: "pairings", label: "Cruces", icon: GitMerge },
+  { id: "schedule", label: "Horarios", icon: CalendarDays },
+  { id: "results", label: "Resultados", icon: Trophy },
+];
+
+function PickControl({ state, execute, busy }) {
+  const options = eligibleForSlot(state);
+  const slot = SLOTS[state.picks.length];
+  return <div className="control-body">
+    <div className="current"><span>Próxima asignación</span>
+      <strong>{teamName(state, slot.team)}</strong>
+      <small>{positionLabel(slot.position)} · Bombo {slot.pot} · {options.length} disponibles</small></div>
+    <button className="primary" disabled={busy} onClick={() => execute({ type: "pick" })}><Dice5 size={18} /> Sacar del bombo</button>
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      execute({ type: "pick", id: Number(new FormData(event.currentTarget).get("player")) });
+    }}>
+      <label htmlFor="physical-player">Registrar un sorteo físico</label>
+      <select id="physical-player" name="player" defaultValue="" required>
+        <option value="" disabled>Selecciona el nombre</option>
+        {options.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
+      </select>
+      <button type="submit" className="secondary" disabled={busy}>Confirmar jugador</button>
+    </form>
+  </div>;
+}
+
+function ColorControl({ state, execute, busy }) {
+  const team = Object.keys(state.colors).length + 1;
+  return <div className="control-body">
+    <div className="current"><span>Próxima camiseta</span><strong>Equipo {team}</strong></div>
+    <button className="primary" disabled={busy} onClick={() => execute({ type: "color" })}><Dice5 size={18} /> Sortear camiseta</button>
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      execute({ type: "color", color: new FormData(event.currentTarget).get("color") });
+    }}>
+      <label htmlFor="physical-color">Color extraído</label>
+      <select name="color" id="physical-color" required defaultValue="">
+        <option value="" disabled>Selecciona un color</option>
+        {availableColors(state).map((color) => <option value={color.id} key={color.id}>{color.label}</option>)}
+      </select>
+      <button className="secondary" disabled={busy}>Confirmar color</button>
+    </form>
+  </div>;
+}
+
+function PairingControl({ state, execute, busy }) {
+  return <div className="control-body">
+    <button className="primary" disabled={busy} onClick={() => execute({ type: "pairings" })}><Dice5 size={18} /> Sortear semifinales</button>
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      execute({ type: "pairings", teams: form.getAll("team").map(Number) });
+    }}>
+      {[0, 1].map((index) => <fieldset key={index}>
+        <legend>{MATCH_LABELS[index]}</legend>
+        <div className="two-fields">{[0, 1].map((side) => <select key={side} aria-label={`${MATCH_LABELS[index]}, equipo ${side + 1}`} name="team" required defaultValue="">
+          <option value="" disabled>Equipo {side + 1}</option>
+          {TEAM_IDS.map((team) => <option key={team} value={team}>{teamName(state, team)}</option>)}
+        </select>)}</div>
+      </fieldset>)}
+      <button className="secondary" disabled={busy}>Guardar cruces</button>
+    </form>
+  </div>;
+}
+
+function ScheduleControl({ state, execute, busy, demo }) {
+  const defaults = ["09:00", "10:00", "11:30", "12:30"];
+  return <form onSubmit={(event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const order = form.get("order");
+    execute({ type: "schedule", times: form.getAll("time"), swap: order === "second" || (order === "random" && crypto.getRandomValues(new Uint8Array(1))[0] % 2 === 1) });
+  }}>
+    <label htmlFor="order">Primer cruce</label>
+    <select id="order" name="order" defaultValue="random">
+      <option value="random">Sortear orden</option>
+      {state.pairings.map((pair, index) => <option key={index} value={index === 0 ? "first" : "second"}>
+        {pair.map((team) => teamName(state, team)).join(" vs. ")}
+      </option>)}
+    </select>
+    {MATCH_LABELS.map((label, index) => <label key={label} className="time-field">
+      {label}<input name="time" type="time" required defaultValue={demo ? defaults[index] : undefined} />
+    </label>)}
+    <button className="primary" disabled={busy}>Publicar horarios</button>
+  </form>;
+}
+
+function ScoreControl({ state, execute, busy }) {
+  const nextMatch = [0, 1, 2, 3].find((index) => !state.matches[index]);
+  const [selected, setSelected] = useState(nextMatch ?? 3);
+  const teams = fixtureTeams(state, selected);
+  const score = state.matches[selected];
+  return <div className="control-body">
+    <label htmlFor="result-match">Partido</label>
+    <select id="result-match" value={selected} onChange={(event) => setSelected(Number(event.target.value))}>
+      {MATCH_LABELS.map((label, index) => <option key={label} value={index} disabled={fixtureTeams(state, index).length !== 2}>{label}</option>)}
+    </select>
+    <form key={`${selected}:${score?.home}:${score?.away}:${score?.winner}`} onSubmit={(event) => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      execute({ type: "score", index: selected, home: Number(form.get("home")), away: Number(form.get("away")), winner: Number(form.get("winner")) });
+    }}>
+      <div className="two-fields">{teams.map((team, index) => <label key={team}>{teamName(state, team)}
+        <input type="number" name={index === 0 ? "home" : "away"} min={0} max={99} step={1} required
+          defaultValue={index === 0 ? score?.home : score?.away} />
+      </label>)}</div>
+      <label htmlFor="winner">Ganador si hay empate</label>
+      <select id="winner" name="winner" defaultValue={score?.home === score?.away ? score?.winner ?? "" : ""}>
+        <option value="">Selecciona si corresponde</option>
+        {teams.map((team) => <option key={team} value={team}>{teamName(state, team)}</option>)}
+      </select>
+      <button className="primary" disabled={busy || (selected < 2 && (state.matches[2] || state.matches[3]))}>Guardar resultado</button>
+    </form>
+    {nextMatch === undefined && <button className="secondary" disabled={busy} onClick={() => execute({ type: "finish" })}>Cerrar torneo</button>}
+  </div>;
+}
+
+function RosterControl({ upload, busy }) {
+  return <form onSubmit={(event) => {
+    event.preventDefault();
+    upload(new FormData(event.currentTarget).get("file"));
+  }}>
+    <p>Importa los 44 jugadores con su nombre, posición y nivel del 1 al 5.</p>
+    <label htmlFor="roster-file">Nómina .xlsx</label>
+    <input type="file" name="file" id="roster-file" accept=".xlsx" required />
+    <button className="primary" disabled={busy}><FileSpreadsheet size={17} /> Cargar nómina</button>
+    <a href="/plantilla-jugadores.xlsx" download>Descargar plantilla vacía</a>
+  </form>;
+}
+
+export function DrawControls({ state, stage, demo, busy, execute, upload, reset }) {
+  const step = STEPS.find((step) => step.id === stage);
+  const Icon = step.icon;
+  return <aside className="control-panel" aria-labelledby="control-title">
+    <div className="panel-header"><span><Icon size={19} /></span><div><small>Panel del organizador</small><h2 id="control-title">{step.label}</h2></div></div>
+    {state.done ? <p>El torneo está cerrado.</p> : <>
+      {stage === "roster" && <RosterControl busy={busy} upload={upload} />}
+      {stage === "players" && <PickControl key={state.picks.length} state={state} execute={execute} busy={busy} />}
+      {stage === "colors" && <ColorControl key={Object.keys(state.colors).length} state={state} execute={execute} busy={busy} />}
+      {stage === "pairings" && <PairingControl state={state} execute={execute} busy={busy} />}
+      {stage === "schedule" && <ScheduleControl state={state} execute={execute} busy={busy} demo={demo} />}
+      {stage === "results" && <ScoreControl key={state.matches.filter(Boolean).length} state={state} execute={execute} busy={busy} />}
+    </>}
+    <div className="panel-footer">
+      <button className="text-button" disabled={busy || !(typeof state.history === "number" ? state.history : state.history.length)} onClick={() => execute({ type: "undo" })}><RotateCcw size={15} /> Deshacer última acción</button>
+      {demo && <button className="text-button" disabled={busy} onClick={reset}>Reiniciar demo</button>}
+    </div>
+  </aside>;
+}
