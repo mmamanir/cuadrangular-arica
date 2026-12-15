@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AccountsPanel } from "./accounts-panel";
+import { PhotosPanel } from "./photos-panel";
+import { DemoPhotos } from "./player-card";
 import Link from "next/link";
 import { ArrowDownToLine, Check, Radio, Share2, ShieldCheck, Sparkles } from "lucide-react";
 import { DEMO_ROSTER } from "../lib/demo-roster";
@@ -9,8 +12,23 @@ import { DrawControls, STEPS } from "./draw-controls";
 import { CARD_READ_MS, DrawReveal, getReveal } from "./draw-reveal";
 import { BoardHeading, Brand, MatchBoard, TeamsBoard } from "./scoreboard";
 
-const DEMO_KEY = "arica:demo:v1";
+const DEMO_KEY = "arica:demo:v2";
 const defaultDemo = makeDraw(DEMO_ROSTER);
+
+function restoreDemo() {
+  const current = localStorage.getItem(DEMO_KEY);
+  const saved = JSON.parse(current ?? localStorage.getItem("arica:demo:v1"));
+  if (saved?.roster?.length !== TOTAL || !Array.isArray(saved.history)) return defaultDemo;
+  if (current) return saved;
+
+  const upgradePlayers = (players) => players.map((player) => ({
+    ...player, level: DEMO_ROSTER[player.id - 1].level,
+  }));
+  const upgrade = (snapshot) => ({
+    ...snapshot, roster: upgradePlayers(snapshot.roster), picks: upgradePlayers(snapshot.picks),
+  });
+  return { ...upgrade(saved), history: saved.history.map(upgrade) };
+}
 
 function randomIndex(size) {
   const limit = 2 ** 32 - (2 ** 32 % size);
@@ -19,9 +37,9 @@ function randomIndex(size) {
   return value[0] % size;
 }
 
-function Login({ onLogin, busy }) {
+function Login({ onLogin, busy, practice }) {
   return <section className="login control-panel" aria-labelledby="login-title">
-    <div className="panel-header"><span><ShieldCheck size={19} /></span><div><small>Sorteo real</small><h2 id="login-title">Acceso del organizador</h2></div></div>
+    <div className="panel-header"><span><ShieldCheck size={19} /></span><div><small>{practice ? "Ensayo general" : "Sorteo oficial"}</small><h2 id="login-title">Acceso del organizador</h2></div></div>
     <form onSubmit={(event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
@@ -47,12 +65,15 @@ async function request(url, options) {
   return data;
 }
 
-const privateUrl = "/api/tournament?organizer=1";
-
-export function TournamentApp({ mode }) {
+export function TournamentApp({ mode, practice = false }) {
+  const api = "/api/tournament?mode=" + (practice ? "practice":"official");
+  const privateUrl = api + "&organizer=1";
+  const liveUrl = practice ? "/ensayo/en-vivo" : "/en-vivo";
   const demo = mode === "demo";
   const live = mode === "live";
   const [state, setState] = useState(demo ? defaultDemo : emptyDraw);
+  const [reviewRoster,setReviewRoster]=useState(null);
+  const [photos,setPhotos] = useState({});
   const [revision, setRevision] = useState(0);
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
@@ -85,8 +106,7 @@ export function TournamentApp({ mode }) {
   useEffect(() => {
     if (demo) {
       try {
-        const saved = JSON.parse(localStorage.getItem(DEMO_KEY));
-        if (saved?.roster?.length === TOTAL && Array.isArray(saved.history)) setState(saved);
+        setState(restoreDemo());
       } catch {}
       setReady(true);
       return;
@@ -139,7 +159,7 @@ export function TournamentApp({ mode }) {
       if (refreshing) return;
       refreshing = true;
       try {
-        const data = await request(live ? "/api/tournament" : privateUrl);
+        const data = await request(live ? api : privateUrl);
         if (!active) return;
         setRevision(data.revision);
         if (live) {
@@ -166,7 +186,7 @@ export function TournamentApp({ mode }) {
       clearInterval(timer);
       clearTimeout(playbackTimer);
     };
-  }, [demo, live]);
+  }, [demo, live, practice]);
 
   function saveDemo(draw) {
     setState(draw);
@@ -197,6 +217,10 @@ export function TournamentApp({ mode }) {
   }
 
   function execute(command) {
+    if (!demo && command.type === "undo" && state.roster.length && !state.picks.length) {
+      if (practice || !confirm("¿Eliminar la nómina y el ensayo? Se conservarán los jugadores, sus usuarios, claves y fotos. Se cerrarán las sesiones de jugadores y vencerán los enlaces de carga pendientes.")) return;
+      command = {...command,confirmRemoval:true,confirmScope:state.photoScope};
+    }
     const spin = command.type === "pick" && command.id == null
       && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     async function waitForDraw() {
@@ -219,7 +243,7 @@ export function TournamentApp({ mode }) {
     perform(async () => {
       if (spin) setDrawing(true);
       try {
-        const [data] = await Promise.all([request("/api/tournament", {
+        const [data] = await Promise.all([request(api, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ command, revision }),
@@ -228,16 +252,26 @@ export function TournamentApp({ mode }) {
       } finally {
         if (spin) setDrawing(false);
       }
-    }, "Cambios guardados");
+    }, command.confirmRemoval ? "Nómina eliminada. Se conservaron los jugadores, las cuentas y las fotografías." : "Cambios guardados");
   }
 
-  function upload(file) {
+  function upload(file,reviewAll=false,choices={}) {
     perform(async () => {
       const body = new FormData();
       body.set("file", file);
       body.set("revision", String(revision));
-      update(await request("/api/tournament", { method: "POST", body }));
-    }, "Nómina cargada");
+      body.set("reviewAll",reviewAll?"1":"0");
+      body.set("choices",JSON.stringify(choices));
+      const data=await request(api, { method: "POST", body });
+      if(data.pending) {
+        setReviewRoster({file,reviewAll,pending:data.pending});
+        return;
+      }
+      setReviewRoster(null);
+      update(data);
+      const {recovered,added,accounts,photos}=data.summary;
+      setNotice(`Nómina cargada · ${recovered} fichas recuperadas · ${added} nuevas · ${accounts} cuentas · ${photos} fotos`);
+    });
   }
 
   function login(email, password) {
@@ -264,13 +298,14 @@ export function TournamentApp({ mode }) {
         method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
       });
       setSignedIn(false);
+      setReviewRoster(null);
       setState(emptyDraw());
       setReveal(null);
     });
   }
 
   async function share() {
-    const url = new URL("/en-vivo", window.location.href).href;
+    const url = new URL(liveUrl, window.location.href).href;
     try {
       await navigator.clipboard.writeText(url);
       setNotice("Enlace copiado");
@@ -284,9 +319,9 @@ export function TournamentApp({ mode }) {
       <div className="top-inner">
         <Link href="/" aria-label="Fútbol Arica, inicio"><Brand /></Link>
         <nav aria-label="Modos del torneo">
-          <Link href="/" aria-current={demo ? "page" : undefined}>Demo</Link>
-          <Link href="/organizador" aria-current={mode === "organizer" ? "page" : undefined}>Sorteo real</Link>
-          <Link href="/en-vivo" aria-current={live ? "page" : undefined}><Radio size={15} /> En vivo</Link>
+          <Link href="/ensayo" aria-current={practice && !live ? "page" : undefined}>Ensayo</Link>
+          <Link href="/organizador" aria-current={!practice && signedIn ? "page" : undefined}>Oficial</Link>
+          <Link href={liveUrl} aria-current={live ? "page" : undefined}><Radio size={15} /> En vivo</Link>
         </nav>
       </div>
     </header>
@@ -295,7 +330,7 @@ export function TournamentApp({ mode }) {
         <div className="hero-content">
           <span className={`mode-tag ${live && connected ? "on-air" : ""}`}>
             {demo ? <Sparkles size={14} /> : <Radio size={14} />}
-            {demo ? "Modo demo" : live ? connected ? "Tablero en vivo" : "Tablero público" : "Sorteo real"}
+            {demo ? "Modo demo" : practice ? "Ensayo general" : live ? connected ? "En vivo · Oficial" : "Tablero oficial" : "Sorteo oficial"}
           </span>
           <h1>Cuadrangular <em>Arica</em></h1>
           <p>{demo ? "Ensaya el sorteo con 44 jugadores ficticios." : live ? "Sigue el sorteo, los cruces y los resultados." : "Carga tu nómina y organiza el sorteo del torneo."}</p>
@@ -307,11 +342,16 @@ export function TournamentApp({ mode }) {
         </div>
       </section>
 
+      {practice && <div className="practice-banner">Ensayo general · Resultados no oficiales</div>}
+      {signedIn && <div className="draw-context">
+        <strong>{practice ? "Ensayo general" : "Sorteo oficial"}</strong>
+        <a href={practice ? "/organizador" : "/ensayo"}>{practice ? "Ir al oficial" : "Ir al ensayo"} →</a>
+      </div>}
       {error && <div role="alert" className="message error">{error}</div>}
       {notice && <div role="status" className="message"><Check size={16} /> {notice}</div>}
 
       {!ready ? <p role="status" className="loading">Cargando torneo…</p>
-        : !demo && !live && !signedIn ? <Login onLogin={login} busy={busy} />
+        : !demo && !live && !signedIn ? <Login practice={practice} onLogin={login} busy={busy} />
         : <>
           <ol className="steps" aria-label="Etapas del sorteo">
             {STEPS.map(({ id, label, icon: Icon }, index) => <li className={index < stepIndex || state.done ? "complete" : id === stage ? "active" : ""} key={id}
@@ -319,6 +359,10 @@ export function TournamentApp({ mode }) {
               <span>{index < stepIndex || state.done ? <Check size={16} /> : <Icon size={16} />}</span>{label}
             </li>)}
           </ol>
+          {signedIn && !!state.roster.length && !state.photoScope && <p className="message">Abre Fotografías y habilita esta nómina para generar usuarios.</p>}
+          {signedIn && state.photoScope && <AccountsPanel key={state.photoScope} state={state}/>}
+          {!live && !!state.roster.length && <PhotosPanel demo={demo} state={state} onPhotos={setPhotos} refreshDraw={async()=>update(await request(privateUrl))} />}
+          <DemoPhotos.Provider value={demo ? photos : null}>
           <div className={live ? "workspace public-workspace" : "workspace"}>
             <div className="board">
               <div className="board-meter">
@@ -329,7 +373,7 @@ export function TournamentApp({ mode }) {
                 openPack={!live && stage === "players" ? () => execute({ type: "pick" }) : undefined} />
               <TeamsBoard state={state} reveal={drawing ? null : reveal} />
             </div>
-            {!live && <DrawControls state={state} stage={stage} demo={demo} busy={busy} execute={execute} upload={upload} reset={() => {
+            {!live && <DrawControls practice={practice} state={state} stage={stage} demo={demo} busy={busy} reviewRoster={reviewRoster} cancelReview={()=>setReviewRoster(null)} execute={execute} upload={upload} reset={() => {
               if (window.confirm("¿Reiniciar el ensayo desde el primer jugador?")) {
                 setError("");
                 setNotice("");
@@ -338,6 +382,7 @@ export function TournamentApp({ mode }) {
               }
             }} />}
           </div>
+          </DemoPhotos.Provider>
           <MatchBoard state={state} />
         </>}
     </main>

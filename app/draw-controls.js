@@ -127,26 +127,46 @@ function ScoreControl({ state, execute, busy }) {
   </div>;
 }
 
-function RosterControl({ upload, busy }) {
+function RosterControl({ upload, busy, reviewRoster, cancelReview }) {
+  if (reviewRoster) return <form onSubmit={event=>{
+    event.preventDefault();
+    upload(reviewRoster.file,reviewRoster.reviewAll,Object.fromEntries(new FormData(event.currentTarget)));
+  }}>
+    <strong>Confirmar jugadores</strong>
+    <p>Elige una ficha por jugador. Si es otra persona, crea una nueva para mantener separados sus datos.</p>
+    {reviewRoster.pending.map(({index,name,position,matches})=>
+      <label key={index}>#{index+1} · {name} · {positionLabel(position)}
+        <select name={String(index)} required defaultValue="">
+          <option value="" disabled>Selecciona una ficha</option>
+          {matches.map(p=><option key={p.id} value={p.id}>#{p.id} · {p.username || p.name}</option>)}
+          <option value="new">Crear ficha nueva</option>
+        </select>
+      </label>)}
+    <button className="primary" disabled={busy}>Confirmar nómina</button>
+    <button className="secondary" type="button" disabled={busy} onClick={cancelReview}>Cancelar</button>
+  </form>;
   return <form onSubmit={(event) => {
     event.preventDefault();
-    upload(new FormData(event.currentTarget).get("file"));
+    const data=new FormData(event.currentTarget);
+    upload(data.get("file"),data.has("reviewAll"));
   }}>
-    <p>Importa los 44 jugadores con su nombre, posición y nivel del 1 al 5.</p>
+    <p>Importa los 44 jugadores con nombre, posición y nivel del 1 al 10. El ensayo y el oficial compartirán esta nómina.</p>
     <label htmlFor="roster-file">Nómina .xlsx</label>
     <input type="file" name="file" id="roster-file" accept=".xlsx" required />
+    <p>Se recuperan las cuentas y fotos por nombre completo. Los homónimos se revisan antes de cargar.</p>
+    <label className="review-all"><input type="checkbox" name="reviewAll"/> Revisar todas las coincidencias</label>
     <button className="primary" disabled={busy}><FileSpreadsheet size={17} /> Cargar nómina</button>
     <a href="/plantilla-jugadores.xlsx" download>Descargar plantilla vacía</a>
   </form>;
 }
 
-export function DrawControls({ state, stage, demo, busy, execute, upload, reset }) {
+export function DrawControls({ reviewRoster, cancelReview, practice, state, stage, demo, busy, execute, upload, reset }) {
   const step = STEPS.find((step) => step.id === stage);
   const Icon = step.icon;
   return <aside className="control-panel" aria-labelledby="control-title">
     <div className="panel-header"><span><Icon size={19} /></span><div><small>Panel del organizador</small><h2 id="control-title">{step.label}</h2></div></div>
     {state.done ? <p>El torneo está cerrado.</p> : <>
-      {stage === "roster" && <RosterControl busy={busy} upload={upload} />}
+      {stage === "roster" && <RosterControl reviewRoster={reviewRoster} cancelReview={cancelReview} busy={busy} upload={upload} />}
       {stage === "players" && <PickControl state={state} execute={execute} busy={busy} />}
       {stage === "colors" && <ColorControl key={Object.keys(state.colors).length} state={state} execute={execute} busy={busy} />}
       {stage === "pairings" && <PairingControl state={state} execute={execute} busy={busy} />}
@@ -154,7 +174,8 @@ export function DrawControls({ state, stage, demo, busy, execute, upload, reset 
       {stage === "results" && <ScoreControl key={state.matches.filter(Boolean).length} state={state} execute={execute} busy={busy} />}
     </>}
     <div className="panel-footer">
-      <button className="text-button" disabled={busy || !(typeof state.history === "number" ? state.history : state.history.length)} onClick={() => execute({ type: "undo" })}><RotateCcw size={15} /> Deshacer última acción</button>
+      <button className="text-button" disabled={busy || (practice && !state.picks.length) || !(typeof state.history === "number" ? state.history : state.history.length)} onClick={() => execute({ type: "undo" })}><RotateCcw size={15} /> {!demo && !practice && state.roster.length>0 && !state.picks.length ? "Eliminar nómina compartida" : "Deshacer última acción"}</button>
+      {practice && state.roster.length>0 && <button className="text-button" disabled={busy || !state.picks.length} onClick={()=>{if(confirm("¿Reiniciar solo el ensayo? Se conservarán los usuarios y las fotos.")) execute({type:"reset"})}}>Reiniciar ensayo</button>}
       {demo && <button className="text-button" disabled={busy} onClick={reset}>Reiniciar demo</button>}
     </div>
   </aside>;

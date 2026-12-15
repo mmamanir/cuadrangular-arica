@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { getDatabase } from "../lib/database.js";
+import { uploadByOrganizer,setupPhotos, inviteMissing, photos, invite, lookup, submit, removePortrait, withPhotos, clearPhotos } from "../lib/photos.js";
+
+test("fotos inmediatas e invitaciones aisladas, de un uso y revocables",async t=>{
+  const dir=mkdtempSync(join(tmpdir(),"arica-"));
+  delete process.env.DATABASE_URL;
+  delete process.env.VERCEL;
+  process.env.LOCAL_DATABASE_PATH=join(dir,"test.sqlite");
+  t.after(()=>{getDatabase().local.close();rmSync(dir,{recursive:true});});
+  await setupPhotos();
+  assert.equal((await uploadByOrganizer("admin",1,null,"portrait")).length,1);
+  const [uploaded]=await photos("admin",true);
+  assert.equal(uploaded.status,"ready");
+  assert.equal((await uploadByOrganizer("admin",1,null,"stale")).length,0);
+  assert.equal((await uploadByOrganizer("admin",1,uploaded.version,"changed")).length,1);
+  assert.equal((await uploadByOrganizer("admin",1,uploaded.version,"stale")).length,0);
+  assert.equal((await inviteMissing("a",[{id:1}])).length,1);
+  assert.equal((await inviteMissing("a",[{id:1}])).length,0);
+  const [link]=await photos("a",true);
+  assert.equal(await lookup("b",link.token),undefined);
+  assert.equal((await lookup("a",link.token)).player,1);
+  assert.equal((await submit("a",link.token,"test")).length,1);
+  assert.equal((await submit("a",link.token,"other")).length,0);
+  const [row]=await photos("a",true);
+  assert.equal(row.token,null);
+  assert.equal((await photos("a"))[0].status,"ready");
+  assert.equal((await removePortrait("a",1,link.version)).length,0);
+
+  const result=await withPhotos({picks:[{id:1},{id:2}]},"a");
+  assert.equal(result.picks[0].photo,"/api/photos?image="+row.version);
+  assert.equal(result.picks[1].photo,null);
+  await removePortrait("a",1,row.version);
+  assert.deepEqual(await photos("a",true),[]);
+  await invite("a",2);
+  const [second]=await photos("a",true);
+  getDatabase().local.exec("UPDATE portraits SET expires=0");
+  assert.equal(await lookup("a",second.token),undefined);
+  assert.equal((await submit("a",second.token,"late")).length,0);
+  await clearPhotos("a");
+  assert.deepEqual(await photos("a",true),[]);
+});

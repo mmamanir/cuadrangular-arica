@@ -1,4 +1,7 @@
 import "./globals.css";
+import "./portal.css";
+import "./photos.css";
+import "./gold.css";
 
 export const metadata = {
   title: "Cuadrangular Arica",

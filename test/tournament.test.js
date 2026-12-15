@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DEMO_ROSTER } from "../lib/demo-roster.js";
 import { readRoster } from "../lib/workbook.js";
-import { cardFor } from "../lib/player-card.js";
+import { cardFor, rollCardStats } from "../lib/player-card.js";
 import {
   applyCommand, eligibleForSlot, fixtureTeams, makeDraw, publicDraw, SLOTS,
   stageOf, TEAM_IDS,
@@ -11,6 +11,17 @@ import {
 
 const first = () => 0;
 const execute = (state, command) => applyCommand(state, command, first);
+
+test("card attributes reflect the level and position and allow random variation", () => {
+  const middle = () => 7;
+  const striker = rollCardStats("delantero", 8, middle);
+  const defender = rollCardStats("defensa", 8, middle);
+  assert.ok(striker[1] > defender[1]);
+  assert.ok(defender[4] > striker[4]);
+  assert.ok(rollCardStats("delantero", 10, middle)[1] > striker[1]);
+  assert.notDeepEqual(rollCardStats("delantero", 8, first), striker);
+  assert.throws(() => makeDraw(DEMO_ROSTER.map((player) => ({ ...player, level: 11 }))), /1 al 10/);
+});
 
 test("public and private views reconstruct the same cosmetic card, including older draws", () => {
   const draw = execute(makeDraw(DEMO_ROSTER), { type: "pick" });

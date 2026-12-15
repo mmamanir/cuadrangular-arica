@@ -1,0 +1,25 @@
+.pacific-card {
+  position:relative; isolation:isolate; container-type:inline-size; width:min(205px,100%); aspect-ratio:200/290;
+  mask:url(/card-shape.svg) center/100% 100%; color:#1e1306; font-family:var(--heading);
+  background:linear-gradient(115deg,#ffe588,#fff9cb 24%,#b77a19 56%,#fff0a0 72%,#855208);
+}
+.pacific-card::before,.pacific-card::after {content:"";position:absolute;inset:1.2%;mask:inherit;z-index:-1}
+.pacific-card::before {background:linear-gradient(116deg,#dfac42,#fff3aa 36%,#edc765 62%,#be872e)}
+.pacific-card::after {z-index:2;background:linear-gradient(110deg,transparent 30%,#fff6d784,transparent 65%) -150% 0/240% 100%;opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.is-emerging .pacific-card::after{animation:shine 1s .45s ease-out}}
+@keyframes shine{0%{background-position:100%;opacity:0}30%{opacity:1}100%{background-position:0%;opacity:0}}
+.gold-face{position:absolute;inset:1.2% 1.2% 39%;overflow:hidden;border-bottom:1cqw solid #ffe697;
+ background:repeating-conic-gradient(from 190deg at -15% 105%,#fff6ce00 0deg,#fff6ce50 1deg,#99600828 1.3deg,transparent 4deg),linear-gradient(112deg,#ffd761,#fff0a0 30%,#c88c21 65%,#ffdf7e)}
+.gold-face>*{display:block;position:absolute;width:86%;left:13%;bottom:0}
+.gold-face .card-portrait{mask-image:radial-gradient(ellipse 55% 70% at 50% 56%,black 50%,transparent 97%)}
+.real-face{aspect-ratio:1;object-fit:cover}
+.avatar-button .real-face{display:block;width:100%;background:#f3cb72}
+.gold-rating{position:absolute;left:4%;top:12%;width:22%;text-align:center;font:700 20cqw/.95 var(--heading);letter-spacing:-.04em}
+.gold-rating small{display:block;font-size:10cqw;letter-spacing:0;margin:1.5cqw 0}
+.gold-rating img{width:100%;display:block}
+.gold-name{position:absolute;top:62%;left:4%;width:92%;font:700 25px var(--heading);fill:currentColor}
+.gold-stats{position:absolute;inset:72% 4% auto;margin:0;display:grid;grid-template-columns:repeat(6,1fr);text-align:center;font:700 6.4cqw/1 var(--heading)}
+.gold-stats dd{margin:1.3cqw 0 0;font-size:9.6cqw}
+.flag-cl{position:absolute;top:85.5%;left:42.5%;background:linear-gradient(white 50%,#e81427 50%);width:15%;aspect-ratio:1.5;color:white;font:4cqw/5cqw sans-serif;text-align:left}
+.flag-cl{background:linear-gradient(#003693,#003693) top left/33.333% 50% no-repeat,linear-gradient(white 50%,#e81427 50%);padding-left:.45cqw}
+.card-view .pacific-card{width:min(320px,78vw,52dvh)}

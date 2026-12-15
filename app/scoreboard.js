@@ -15,7 +15,7 @@ export function TeamPitch({ picks, highlight, onView }) {
         {Array.from({ length: count }, (_, index) => {
           const player = picks.find((pick) => pick.position === id && pick.pot === index + 1);
           const arriving = player && highlight?.id === player.id;
-          const portrait = player && <Portrait index={cardFor(player).portrait} />;
+          const portrait = player && <Portrait player={player} index={cardFor(player).portrait} />;
           return <div className={`player${player ? " has-player" : ""}${arriving ? " player-revealed" : ""}`}
             key={player ? `${player.id}:${player.cardSeed ?? ""}` : `empty-${index}`} title={player?.name}>
             {player && onView ? <button type="button" className="player-dot avatar-button" onClick={() => onView(player.id)}
