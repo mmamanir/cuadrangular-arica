@@ -22,8 +22,7 @@ function PickControl({ state, execute, busy }) {
     <div className="current"><span>Próxima asignación</span>
       <strong>{teamName(state, slot.team)}</strong>
       <small>{positionLabel(slot.position)} · Bombo {slot.pot} · {options.length} disponibles</small></div>
-    <button className="primary" disabled={busy} onClick={() => execute({ type: "pick" })}><Dice5 size={18} /> Sacar del bombo</button>
-    <form onSubmit={(event) => {
+    <form key={state.picks.length} onSubmit={(event) => {
       event.preventDefault();
       execute({ type: "pick", id: Number(new FormData(event.currentTarget).get("player")) });
     }}>
@@ -148,7 +147,7 @@ export function DrawControls({ state, stage, demo, busy, execute, upload, reset 
     <div className="panel-header"><span><Icon size={19} /></span><div><small>Panel del organizador</small><h2 id="control-title">{step.label}</h2></div></div>
     {state.done ? <p>El torneo está cerrado.</p> : <>
       {stage === "roster" && <RosterControl busy={busy} upload={upload} />}
-      {stage === "players" && <PickControl key={state.picks.length} state={state} execute={execute} busy={busy} />}
+      {stage === "players" && <PickControl state={state} execute={execute} busy={busy} />}
       {stage === "colors" && <ColorControl key={Object.keys(state.colors).length} state={state} execute={execute} busy={busy} />}
       {stage === "pairings" && <PairingControl state={state} execute={execute} busy={busy} />}
       {stage === "schedule" && <ScheduleControl state={state} execute={execute} busy={busy} demo={demo} />}

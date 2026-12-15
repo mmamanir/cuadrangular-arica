@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DEMO_ROSTER } from "../lib/demo-roster.js";
 import { readRoster } from "../lib/workbook.js";
+import { cardFor } from "../lib/player-card.js";
 import {
   applyCommand, eligibleForSlot, fixtureTeams, makeDraw, publicDraw, SLOTS,
   stageOf, TEAM_IDS,
@@ -10,6 +11,20 @@ import {
 
 const first = () => 0;
 const execute = (state, command) => applyCommand(state, command, first);
+
+test("public and private views reconstruct the same cosmetic card, including older draws", () => {
+  const draw = execute(makeDraw(DEMO_ROSTER), { type: "pick" });
+  const player = draw.picks[0];
+  for (const seed of [0, 1024, undefined]) {
+    player.cardSeed = seed;
+    const card = cardFor(player);
+    const publicPlayer = JSON.parse(JSON.stringify(publicDraw(draw))).picks[0];
+    assert.deepEqual(cardFor(publicPlayer), card);
+    assert.deepEqual(cardFor({ ...player, level: 5 }), card);
+    assert.equal(card.stats.length, 6);
+    assert.ok(card.stats.every(({ value }) => value >= 1 && value <= 99));
+  }
+});
 
 test("the downloadable Excel is the same roster as the demo", async () => {
   const bytes = await readFile(new URL("../public/demo-jugadores.xlsx", import.meta.url));

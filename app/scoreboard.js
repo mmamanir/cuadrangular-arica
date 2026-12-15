@@ -1,35 +1,62 @@
-import { Clock3, Goal, Shirt, Trophy, UsersRound } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Clock3, Goal, Shirt, Trophy, UsersRound, X } from "lucide-react";
 import { COLORS, POSITIONS, TEAM_IDS, fixtureTeams, teamName } from "../lib/tournament";
+import { cardFor } from "../lib/player-card";
+import { PlayerCard, Portrait } from "./player-card";
 
 const ROW_LABELS = ["ARCO", "DEFENSA", "MEDIO", "ATAQUE"];
 
-export function TeamsBoard({ state }) {
+export function TeamPitch({ picks, highlight, onView }) {
+  return <div className="pitch" role="group" aria-label="Alineación 4-4-2">
+    <div className="pitch-lines" aria-hidden><i /><b /></div>
+    {POSITIONS.map(({ id, count }, row) => <div className="formation" key={id}>
+      <span className="position-label">{ROW_LABELS[row]}</span>
+      <div className="positions">
+        {Array.from({ length: count }, (_, index) => {
+          const player = picks.find((pick) => pick.position === id && pick.pot === index + 1);
+          const arriving = player && highlight?.id === player.id;
+          const portrait = player && <Portrait index={cardFor(player).portrait} />;
+          return <div className={`player${player ? " has-player" : ""}${arriving ? " player-revealed" : ""}`}
+            key={player ? `${player.id}:${player.cardSeed ?? ""}` : `empty-${index}`} title={player?.name}>
+            {player && onView ? <button type="button" className="player-dot avatar-button" onClick={() => onView(player.id)}
+              aria-label={`Ver carta de ${player.name}`}>{portrait}</button>
+              : <span className={`player-dot${player ? " avatar-button" : ""}`} aria-hidden="true">{portrait || "–"}</span>}
+            <span className="player-name">{player?.name}</span>
+          </div>;
+        })}
+      </div>
+    </div>)}
+  </div>;
+}
+
+
+export function TeamsBoard({ state, reveal }) {
+  const [viewing, setViewing] = useState(null);
+  const dialog = useRef(null);
+  const selected = state.picks.find((pick) => pick.id === viewing);
+  useEffect(() => {
+    if (selected && !dialog.current.open) dialog.current.showModal();
+    if (!selected && dialog.current.open) dialog.current.close();
+  }, [selected]);
   return <div className="team-grid">
+    <dialog className="card-dialog" ref={dialog} aria-label="Carta de jugador"
+      onClose={() => setViewing(null)} onClick={(event) => { if (event.target === dialog.current) dialog.current.close(); }}>
+      {selected && <div className="card-view">
+        <button aria-label="Cerrar carta" type="button" onClick={() => dialog.current.close()}><X size={18} /></button>
+        <PlayerCard player={selected} team={teamName(state, selected.team)} />
+      </div>}
+    </dialog>
     {TEAM_IDS.map((team) => {
       const picks = state.picks.filter((pick) => pick.team === team);
       const color = COLORS.find((color) => color.id === state.colors[team]);
+      const newKit = reveal?.type === "kit" && reveal.team === team;
       return <article key={team} className="team-card" style={{ "--team-color": color?.hex ?? "#a6bac3" }}>
         <header className="team-head">
-          <div className="kit"><Shirt size={23} aria-hidden /></div>
+          <div className={`kit${newKit ? " kit-revealed" : ""}`} key={newKit ? reveal.key : "kit"}><Shirt size={23} aria-hidden /></div>
           <div><h3>{teamName(state, team)}</h3><p>{color ? "Camiseta asignada" : "Camiseta por sortear"}</p></div>
           <span className="team-count">{picks.length}<span> / 11</span></span>
         </header>
-        <div className="pitch" aria-label="Alineación 4-4-2">
-          <div className="pitch-lines" aria-hidden><i /><b /><em /></div>
-          {POSITIONS.map(({ id, count }, row) => <div className="formation" key={id}>
-            <span className="position-label">{ROW_LABELS[row]}</span>
-            <div className="positions">
-              {Array.from({ length: count }, (_, index) => {
-                const player = picks.find((pick) => pick.position === id && pick.pot === index + 1);
-                return <div className={`player ${player ? "has-player" : ""}`} key={index} title={player?.name}
-                  aria-label={player?.name ?? `${ROW_LABELS[row]} ${index + 1}, vacante`}>
-                  <span className="player-dot">{player ? player.name.split(" ").slice(0, 2).map((name) => name[0]).join("") : "–"}</span>
-                  <span className="player-name">{player?.name}</span>
-                </div>;
-              })}
-            </div>
-          </div>)}
-        </div>
+        <TeamPitch picks={picks} highlight={reveal?.player} onView={setViewing} />
       </article>;
     })}
   </div>;
