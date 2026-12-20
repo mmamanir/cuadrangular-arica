@@ -60,10 +60,12 @@ function Login({ onLogin, busy, practice, dashboard }) {
     <form onSubmit={(event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
-      onLogin(form.get("email"), form.get("password"));
+      const username=form.get("username").trim().toLowerCase();
+      const email=username==="admin" ? "administrador@example.com" : username==="org" ? "organizador@example.com" : username;
+      onLogin(email, form.get("password"));
     }}>
-      <label htmlFor="email">Correo</label>
-      <input id="email" name="email" type="email" autoComplete="username" required />
+      <label htmlFor="username">Usuario o correo</label>
+      <input id="username" name="username" autoCapitalize="none" spellCheck={false} placeholder={dashboard ? "admin" : "org"} autoComplete="username" required />
       <label htmlFor="password">Contraseña</label>
       <input id="password" name="password" type="password" autoComplete="current-password" required />
       <button className="primary" disabled={busy}>{dashboard ? "Entrar al panel" : "Entrar al sorteo"}</button>
@@ -326,7 +328,7 @@ export function TournamentApp({ mode, practice = false }) {
         });
       } catch (problem) {
         if ([400, 401, 403].includes(problem.status)) {
-          throw new Error("El correo o la contraseña son incorrectos.");
+          throw new Error("El usuario o la contraseña son incorrectos.");
         }
         throw problem;
       }
