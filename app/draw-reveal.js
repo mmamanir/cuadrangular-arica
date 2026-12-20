@@ -109,7 +109,7 @@ export function DrawReveal({ state, event, drawing, busy, openPack, live }) {
     detail = state.pairings.map((pair) => pair.map((team) => teamName(state, team)).join(" vs. ")).join("  /  ");
     Icon = Swords;
   } else if (event?.type === "winner") {
-    caption = "Campeón del cuadrangular";
+    caption = "Campeón del torneo";
     title = teamName(state, event.team);
     detail = "";
     Icon = Trophy;

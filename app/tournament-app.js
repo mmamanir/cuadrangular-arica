@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AccountsPanel } from "./accounts-panel";
+import { EventHeading } from "./event-title";
+import { eventTitle } from "../lib/event";
 import { PhotosPanel } from "./photos-panel";
 import { DemoPhotos } from "./player-card";
 import Link from "next/link";
@@ -317,7 +319,7 @@ export function TournamentApp({ mode, practice = false }) {
   return <>
     <header className="top-bar">
       <div className="top-inner">
-        <Link href="/" aria-label="Fútbol Arica, inicio"><Brand /></Link>
+        <Link href="/" aria-label={`${eventTitle}, inicio`}><Brand /></Link>
         <nav aria-label="Modos del torneo">
           <Link href="/ensayo" aria-current={practice && !live ? "page" : undefined}>Ensayo</Link>
           <Link href="/organizador" aria-current={!practice && signedIn ? "page" : undefined}>Oficial</Link>
@@ -332,7 +334,7 @@ export function TournamentApp({ mode, practice = false }) {
             {demo ? <Sparkles size={14} /> : <Radio size={14} />}
             {demo ? "Modo demo" : practice ? "Ensayo general" : live ? connected ? "En vivo · Oficial" : "Tablero oficial" : "Sorteo oficial"}
           </span>
-          <h1>Cuadrangular <em>Arica</em></h1>
+          <EventHeading />
           <p>{demo ? "Ensaya el sorteo con 44 jugadores ficticios." : live ? "Sigue el sorteo, los cruces y los resultados." : "Carga tu nómina y organiza el sorteo del torneo."}</p>
         </div>
         <div className="hero-actions">

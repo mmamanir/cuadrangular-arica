@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, MessageCircle, UsersRound } from "lucide-react";
+import { eventTitle } from "../lib/event";
 
 export async function players(data,admin=false) {
   const response=await fetch("/api/players"+(admin?"?admin=1":""),data?{
@@ -52,7 +53,7 @@ export function AccountsPanel({state}) {
     finally{setBusy(false)}
   }
   function invitation(person,username,code){
-    return ["⚽ Cuadrangular Arica","Hola, "+person.name+". Entra para subir tu foto y ver tu carta.",
+    return ["⚽ "+eventTitle,"Hola, "+person.name+". Entra para subir tu foto y ver tu carta.",
       "Usuario: "+username, "Clave: "+code,
       location.origin+"/jugador","No reenvíes estos datos."].join("\n");
   }

@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { Camera } from "lucide-react";
 import { demoKey, demoRows, photoRequest } from "../lib/portrait-client";
 import { positionLabel } from "../lib/tournament";
+import { eventTitle } from "../lib/event";
 
 export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
   const [rows,setRows] = useState([]);
@@ -96,7 +97,7 @@ export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
               try {await navigator.clipboard.writeText(url);setMessage("Enlace copiado para "+p.name);}
               catch {window.prompt("Copia el enlace",url);}
             }}>Copiar</button>
-            <a className="secondary" target="_blank" rel="noreferrer" href={"https://wa.me/?text="+encodeURIComponent("¡Hola, "+p.name+"! Sube tu retrato para el Cuadrangular Arica. Este enlace es personal y dura 7 días. "+url)}>WhatsApp</a></>}
+            <a className="secondary" target="_blank" rel="noreferrer" href={"https://wa.me/?text="+encodeURIComponent("¡Hola, "+p.name+"! Sube tu retrato para "+eventTitle+". Este enlace es personal y dura 7 días. "+url)}>WhatsApp</a></>}
             {(!row || expired) && <button className="secondary" disabled={busy} onClick={()=>change("invite",p.id,row)}>{row?"Renovar":"Crear enlace"}</button>}
             {row && <button className="secondary" disabled={busy} onClick={()=>change("remove",p.id,row)}>Revocar</button>}</>}
           {image && review===p.id && <div className="photo-review"><img src={image} alt={"Retrato de "+p.name}/>

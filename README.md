@@ -1,4 +1,4 @@
-# Cuadrangular Arica
+# Ultimo partido del año 2026
 
 App en Next.js para ensayar y realizar un cuadrangular de 4 equipos con formación 4-4-2.
 

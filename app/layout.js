@@ -2,10 +2,11 @@ import "./globals.css";
 import "./portal.css";
 import "./photos.css";
 import "./gold.css";
+import { eventTitle } from "../lib/event";
 
 export const metadata = {
-  title: "Cuadrangular Arica",
-  description: "Sorteo de jugadores, camisetas y cruces del cuadrangular de fútbol de Arica.",
+  title: eventTitle,
+  description: `Sorteo de jugadores, camisetas y cruces para ${eventTitle}.`,
 };
 
 export default function RootLayout({ children }) {

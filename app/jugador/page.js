@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { players } from "../accounts-panel";
+import { eventTitle } from "../../lib/event";
 import { PlayerCard } from "../player-card";
 import { positionLabel,teamName,fixtureTeams } from "../../lib/tournament";
 import { MATCH_LABELS } from "../scoreboard";
@@ -25,7 +26,8 @@ export default function PlayerPage() {
   const draw=profile?.draw;
   const pick=draw?.picks.find(p=>p.id===profile.id);
   return <main className="photo-upload profile">
-    <a href="/"><img width="70" src="/club.png" alt="Fútbol Arica · Inicio"/></a>
+    <a href="/"><img width="70" src="/club.png" alt={`${eventTitle} · Inicio`}/></a>
+    <small>{eventTitle}</small>
     {error && <p role="alert">{error}</p>}
     {!profile ? <><h1>Acceso de jugadores</h1>
       <form onSubmit={e=>{

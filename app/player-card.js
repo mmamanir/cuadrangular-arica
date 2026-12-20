@@ -1,5 +1,6 @@
 import { Mountain } from "lucide-react";
 import { cardFor } from "../lib/player-card";
+import { eventTitle } from "../lib/event";
 import { useContext, createContext } from "react";
 
 export const DemoPhotos = createContext(null);
@@ -36,6 +37,6 @@ export function PlayerCard({ player, team }) {
 export function SealedPack() {
   return <div aria-hidden="true" className="sealed-pack">
     <div className="pack-tear" />
-    <div className="pack-art"><Mountain size={43} strokeWidth={1.15} /><b>ARICA</b><span>CUADRANGULAR</span></div>
+    <div className="pack-art"><Mountain size={43} strokeWidth={1.15} /><b>{eventTitle}</b></div>
   </div>;
 }

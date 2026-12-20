@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { DEMO_ROSTER } from "../lib/demo-roster";
+import { eventTitle } from "../lib/event";
 import { positionLabel } from "../lib/tournament";
 import { cutout, demoKey, paint, photoRequest, readPhoto } from "../lib/portrait-client";
 
@@ -66,7 +67,8 @@ export default function PortraitForm({managed,onSaved}) {
   }
   return <div className="photo-upload">
     {!managed && <img width="74" src="/club.png" alt="Fútbol 2.0 SUD"/>}
-    {player ? <><small>{player.id ? "DEMO · SOLO EN ESTE NAVEGADOR" : "CUADRANGULAR ARICA"} · {positionLabel(player.position)}</small>
+    <small>{player?.id ? "DEMO · SOLO EN ESTE NAVEGADOR" : eventTitle}{player && ` · ${positionLabel(player.position)}`}</small>
+    {player ? <>
       <h1>{done ? "Foto enviada" : player.name}</h1>
       {done ? <><p>Tu foto ya está lista. Aparecerá en tu carta y en la cancha cuando salgas en el sorteo.</p>
         {player.id && <a className="primary" href="/demo">Volver a la demo</a>}{player.self && <a className="primary" href="/jugador">Mi perfil</a>}</> :

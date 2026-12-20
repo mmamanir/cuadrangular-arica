@@ -3,6 +3,7 @@ import { Clock3, Goal, Shirt, Trophy, UsersRound, X } from "lucide-react";
 import { COLORS, POSITIONS, TEAM_IDS, fixtureTeams, teamName } from "../lib/tournament";
 import { cardFor } from "../lib/player-card";
 import { PlayerCard, Portrait } from "./player-card";
+import { eventTitle } from "../lib/event";
 
 const ROW_LABELS = ["ARCO", "DEFENSA", "MEDIO", "ATAQUE"];
 
@@ -85,7 +86,7 @@ export function MatchBoard({ state }) {
 
 export function Brand() {
   return <div className="brand"><span className="brand-mark"><Goal size={23} aria-hidden /></span>
-    <span>Fútbol Arica<small>CUADRANGULAR</small></span>
+    <span>{eventTitle}</span>
   </div>;
 }
 
