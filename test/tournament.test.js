@@ -58,6 +58,19 @@ test("public and private views reconstruct the same cosmetic card, including old
   }
 });
 
+test("la tómbola admite solo giros individuales y cambiar a sobres conserva el reparto",()=>{
+  const initial=makeDraw(DEMO_ROSTER);
+  const drum=execute(initial,{type:"presentation",mode:"drum"});
+  assert.equal(drum.history.length,initial.history.length);
+  for (const count of [10,"all"]) assert.throws(()=>execute(drum,{type:"pickBatch",count}),/un jugador por giro/);
+  const one=execute(drum,{type:"pick"});
+  assert.equal(publicDraw(one).picks[0].presentation,"drum");
+  const packs=execute(one,{type:"presentation",mode:"packs"});
+  const batch=execute(packs,{type:"pickBatch",count:10});
+  assert.deepEqual(batch.picks[0],one.picks[0]);
+  assert.equal(batch.picks.length,11);
+});
+
 test("the downloadable Excel is the same roster as the demo", async () => {
   const bytes = await readFile(new URL("../public/demo-jugadores.xlsx", import.meta.url));
   const file = new File([bytes], "demo-jugadores.xlsx");

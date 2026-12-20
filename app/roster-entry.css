@@ -1,0 +1,8 @@
+.roster-entry {display:grid;gap:12px;min-width:0}
+.roster-entry form,.roster-entry form label {display:grid;gap:8px}
+.roster-entry select,.roster-entry input:not([type=checkbox]) {width:100%;min-height:44px;font-size:16px}
+.position-counts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;list-style:none;padding:0}
+.roster-entry ol {padding:0;list-style:none}
+.roster-entry ol li {border-top:1px solid var(--border);padding:10px 0;overflow-wrap:anywhere}
+.roster-entry small {display:block;margin:4px 0}
+.roster-entry li button {margin:4px 6px 0 0}

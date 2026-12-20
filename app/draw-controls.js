@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RosterEntry } from "./roster-entry";
 import { CalendarDays, Dice5, FileSpreadsheet, GitMerge, RotateCcw, Shirt, Trophy, UsersRound } from "lucide-react";
 import {
   SLOTS, TEAM_IDS, TOTAL, availableColors, fixtureTeams,
@@ -141,7 +142,8 @@ function ScoreControl({ state, execute, busy }) {
   </div>;
 }
 
-function RosterControl({ upload, busy, reviewRoster, cancelReview }) {
+function RosterControl({ state,execute,upload,busy,reviewRoster,cancelReview }) {
+  const [method,setMethod]=useState(state.entryRows ? "manual" : "choose");
   if (reviewRoster) return <form onSubmit={event=>{
     event.preventDefault();
     upload(reviewRoster.file,reviewRoster.reviewAll,Object.fromEntries(new FormData(event.currentTarget)));
@@ -159,7 +161,14 @@ function RosterControl({ upload, busy, reviewRoster, cancelReview }) {
     <button className="primary" disabled={busy}>Confirmar nómina</button>
     <button className="secondary" type="button" disabled={busy} onClick={cancelReview}>Cancelar</button>
   </form>;
-  return <form onSubmit={(event) => {
+  const rows=state.entryRows ?? state.roster;
+  return <div className="control-body">
+    <button type="button" className={method==="manual" ? "primary":"secondary"} aria-pressed={method==="manual"} disabled={busy}
+      onClick={()=>setMethod("manual")}>{state.entryRows ? "Continuar borrador" : "Ingresar jugadores aquí"}</button>
+    <button type="button" className={method==="excel" ? "primary":"secondary"} aria-pressed={method==="excel"} disabled={busy}
+      onClick={()=>setMethod("excel")}><FileSpreadsheet size={16}/> Importar Excel</button>
+    {method==="manual" && <RosterEntry key={JSON.stringify(rows)} rows={rows} execute={execute} busy={busy} upload={upload}/>}
+    {method==="excel" && <form onSubmit={(event) => {
     event.preventDefault();
     const data=new FormData(event.currentTarget);
     upload(data.get("file"),data.has("reviewAll"));
@@ -171,7 +180,8 @@ function RosterControl({ upload, busy, reviewRoster, cancelReview }) {
     <label className="review-all"><input type="checkbox" name="reviewAll"/> Revisar todas las coincidencias</label>
     <button className="primary" disabled={busy}><FileSpreadsheet size={17} /> Cargar nómina</button>
     <a href="/plantilla-jugadores.xlsx" download>Descargar plantilla vacía</a>
-  </form>;
+  </form>}
+  </div>;
 }
 
 export function DrawControls({ reviewRoster, cancelReview, practice, state, stage, demo, busy, execute, upload, reset }) {
@@ -183,14 +193,14 @@ export function DrawControls({ reviewRoster, cancelReview, practice, state, stag
   return <aside className="control-panel" aria-labelledby="control-title">
     <div className="panel-header"><span><Icon size={19} /></span><div><small>{state.isAdmin ? "Administrador" : "Panel del organizador"}</small><h2 id="control-title">{step.label}</h2></div></div>
     {state.roster.length>0 && canReplace && <details className="control-body" open={replacing} onToggle={e=>setReplacing(e.currentTarget.open)}>
-      <summary>Reemplazar Excel del {practice?"ensayo":"borrador"}</summary>
-      {replacing && <RosterControl reviewRoster={reviewRoster} cancelReview={cancelReview} busy={busy} upload={upload}/>}
+      <summary>Editar o reemplazar nómina del {practice?"ensayo":"borrador"}</summary>
+      {replacing && <RosterControl state={state} execute={execute} reviewRoster={reviewRoster} cancelReview={cancelReview} busy={busy} upload={upload}/>}
     </details>}
     {draft ? <div className="control-body"><strong>Nómina oficial en borrador</strong>
       <details><summary>Revisar los {state.roster.length} jugadores</summary><ol>{state.roster.map(p=><li key={p.id}>{p.name} · {positionLabel(p.position)} · Nivel {p.level}</li>)}</ol></details>
       <button className="primary" disabled={busy} onClick={()=>{if(confirm("¿Confirmar estos jugadores, posiciones y niveles para el sorteo oficial?"))execute({type:"confirm"})}}>Confirmar nómina oficial</button>
     </div> : state.done ? <p>El torneo está cerrado.{!demo && !practice && !state.isAdmin && " Solo el administrador puede reabrirlo."}</p> : <>
-      {stage === "roster" && <RosterControl reviewRoster={reviewRoster} cancelReview={cancelReview} busy={busy} upload={upload} />}
+      {stage === "roster" && <RosterControl state={state} execute={execute} reviewRoster={reviewRoster} cancelReview={cancelReview} busy={busy} upload={upload} />}
       {stage === "players" && <PickControl state={state} />}
       {stage === "colors" && <ColorControl key={Object.keys(state.colors).length} state={state} execute={execute} busy={busy} />}
       {stage === "pairings" && <PairingControl state={state} execute={execute} busy={busy} />}

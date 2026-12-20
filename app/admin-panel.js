@@ -41,18 +41,20 @@ function OfficialActions({state,busy,execute}) {
   </section>;
 }
 
-function PairControl({state,busy,execute}) {
+function PairControl({state,busy,execute,demo=false}) {
+  const type=demo ? "configureDemoPair" : "configurePair";
   const {active,suggested,references}=state.pairSettings;
   const selected=active ?? suggested;
   const missing=references.filter((_,index)=>!suggested[index]);
   return <section className="admin-box">
-    <h3>Turbo del sorteo oficial</h3>
+    <h3>{demo ? "Turbo de la demo" : "Turbo del sorteo oficial"}</h3>
+    {demo && <p>Para probar desde el primer sobre o giro, <a href="/demo">abre la demo</a> y pulsa Reiniciar demo.</p>}
     {active ? <>
       <p>{active.map(id=>state.roster.find(player=>player.id===id)?.name).join(" y ")} · Mismo equipo</p>
-      <button className="secondary" disabled={busy} onClick={()=>execute({type:"configurePair",players:null})}>Desactivar turbo</button>
+      <button className="secondary" disabled={busy} onClick={()=>execute({type,players:null})}>Desactivar turbo</button>
     </> : <form className="control-body" key={JSON.stringify([state.photoScope,selected])} onSubmit={event=>{
       event.preventDefault();
-      execute({type:"configurePair",players:new FormData(event.currentTarget).getAll("player").map(Number)});
+      execute({type,players:new FormData(event.currentTarget).getAll("player").map(Number)});
     }}>
       {!!missing.length && <p>Revisa la selección. Falta una coincidencia única para {missing.join(" y ")}.</p>}
       {references.map((name,index)=><label key={name}>Ficha de {name}
@@ -102,6 +104,7 @@ export function AdminPanel({state,busy,execute,refresh,children}) {
       </section>
     </div>
     <OfficialActions state={state} busy={busy} execute={execute}/>
+    {state.demoSettings && <PairControl demo state={state.demoSettings} busy={busy} execute={execute}/>}
     {!!state.roster.length && <>
       <PairControl state={state} busy={busy} execute={execute}/>
       <details className="admin-box">

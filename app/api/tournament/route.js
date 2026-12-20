@@ -5,7 +5,9 @@ import { loadTournament, saveTournament, StoreUnavailable } from "../../../lib/d
 import { AdministratorRequired, environment, executeDraw, selectDraw } from "../../../lib/environments.js";
 import { directoryFor, matchRoster } from "../../../lib/player-registry.js";
 import { closeSessions, listAccounts } from "../../../lib/accounts.js";
-import { DrawError, publicDraw } from "../../../lib/tournament.js";
+import { DrawError, makeDraw, prepareRoster, publicDraw } from "../../../lib/tournament.js";
+import { localDemo } from "../../../lib/demo-draw.js";
+import { DEMO_ROSTER } from "../../../lib/demo-roster.js";
 import { pairSettings } from "../../../lib/pairing-rule.js";
 import { readRoster } from "../../../lib/workbook.js";
 
@@ -42,6 +44,14 @@ function practiceSummary(stored) {
   return {players:draw.roster.length, assigned:draw.picks.length, done:draw.done};
 }
 
+function dashboardDetails(view,stored,request) {
+  view.practiceSummary=practiceSummary(stored);
+  if (localDemo(new URL(request.url).host)) {
+    const demo=makeDraw(DEMO_ROSTER);
+    view.demoSettings={roster:demo.roster,pairSettings:pairSettings(demo,stored.demoPair)};
+  }
+}
+
 function practiceMode(request) {
   const value = new URL(request.url).searchParams.get("mode");
   if (value && !["practice","official"].includes(value)) throw new DrawError("Ambiente inválido.");
@@ -75,7 +85,7 @@ export async function GET(request) {
     const practice = practiceMode(request);
     const state = selectDraw(stored,practice);
     const view=privateView ? await organizerView(state,practice,session,stored,dashboard) : await withPhotos(publicDraw(state),state.photoScope,practice);
-    if (dashboard) view.practiceSummary = practiceSummary(stored);
+    if (dashboard) dashboardDetails(view,stored,request);
     return json({revision,state:view});
   } catch (error) {
     return failure(error);
@@ -114,12 +124,18 @@ export async function POST(request) {
     if (!Number.isInteger(revision) || revision < 0 || typeof command?.type !== "string") {
       return json({ error: "La solicitud es incompleta." }, 400);
     }
+    if (command.type==="configureDemoPair" && (!dashboard || !localDemo(new URL(request.url).host))) return json({error:"Acceso restringido."},403);
     const current = await loadTournament();
     if (current.revision !== revision) return json({ error: "El sorteo cambió. Se actualizó el tablero. Intenta de nuevo." }, 409);
     const practice = practiceMode(request);
     const scope = randomUUID();
     let summary;
     const selected=environment(current.state,practice);
+    if (command.type==="importDraft") {
+      const rows=selected.entryRows ?? selected.roster;
+      prepareRoster(rows);
+      command={type:"import",rows,choices:command.choices,reviewAll:command.reviewAll};
+    }
     if(command.type==="import" && selected.confirmed && !practice) throw new DrawError("La nómina oficial ya está confirmada.");
     if (command.type==="import") {
       const directory=directoryFor(selected,scope);
@@ -142,7 +158,7 @@ export async function POST(request) {
     }
     if (command.type==="delete" && selected.photoScope) await Promise.all([revokeInvitations(selected.photoScope),closeSessions(selected.photoScope)]);
     const view = await organizerView(selectDraw(next,practice),practice,session,next,dashboard);
-    if (dashboard) view.practiceSummary = practiceSummary(next);
+    if (dashboard) dashboardDetails(view,next,request);
     return json({revision:revision+1,summary,state:view});
   } catch (error) {
     return failure(error);

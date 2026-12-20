@@ -10,7 +10,7 @@ import { DemoPhotos } from "./player-card";
 import Link from "next/link";
 import { ArrowDownToLine, Check, Radio, Share2, ShieldCheck, Sparkles } from "lucide-react";
 import { DEMO_ROSTER } from "../lib/demo-roster";
-import { TOTAL, applyCommand, emptyDraw, makeDraw, stageOf } from "../lib/tournament";
+import { TOTAL, applyCommand, eligibleForSlot, emptyDraw, makeDraw, stageOf } from "../lib/tournament";
 import { DrawControls, STEPS } from "./draw-controls";
 import { CARD_READ_MS, DrawReveal, getReveal } from "./draw-reveal";
 import { BoardHeading, Brand, MatchBoard, TeamsBoard } from "./scoreboard";
@@ -24,10 +24,8 @@ function restoreDemo() {
   const current = localStorage.getItem(DEMO_KEY);
   const saved = JSON.parse(current ?? localStorage.getItem("arica:demo:v1"));
   if (saved?.roster?.length !== TOTAL || !Array.isArray(saved.history)) return defaultDemo;
-  if (current) return saved;
-
   const upgradePlayers = (players) => players.map((player) => ({
-    ...player, level: DEMO_ROSTER[player.id - 1].level,
+    ...player, name:DEMO_ROSTER[player.id - 1].name, level: DEMO_ROSTER[player.id - 1].level,
   }));
   const upgrade = (snapshot) => ({
     ...snapshot, roster: upgradePlayers(snapshot.roster), picks: upgradePlayers(snapshot.picks),
@@ -111,6 +109,7 @@ export function TournamentApp({ mode, practice = false }) {
   const stage = stageOf(state);
   const stepIndex = STEPS.findIndex((step) => step.id === stage);
   function celebrate(previous, next) {
+    if (previous.presentation !== next.presentation && previous.picks.length === next.picks.length) setReveal(null);
     if (next.batchStart != null && next.picks.length > previous.picks.length && previous.picks.length <= next.batchStart) {
       setReveal(null);
       setBatch({ start: next.batchStart, state: next, key: ++nextRevealKey.current });
@@ -164,7 +163,7 @@ export function TournamentApp({ mode, practice = false }) {
         return;
       }
       // Use the roster as it stood at this pick so the pitch never shows future teammates.
-      publish({ ...previous, rosterCount: target.rosterCount, picks: target.picks.slice(0, count + 1) });
+      publish({ ...previous, presentation:target.picks[count].presentation ?? "packs", rosterCount: target.rosterCount, picks: target.picks.slice(0, count + 1) });
       playbackTimer = window.setTimeout(advanceLive, CARD_READ_MS + 1300);
     }
 
@@ -253,7 +252,7 @@ export function TournamentApp({ mode, practice = false }) {
   }
 
   function execute(command) {
-    const spin = command.type === "pick" && command.id == null
+    const spin = command.type === "pick" && state.presentation !== "drum" && command.id == null
       && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     async function waitForDraw() {
       if (spin) await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -262,7 +261,15 @@ export function TournamentApp({ mode, practice = false }) {
       perform(async () => {
         if (spin) setDrawing(true);
         try {
-          const next = applyCommand(state, command, randomIndex);
+          let candidates;
+          if (command.type==="pick" || command.type==="pickBatch") {
+            const {ids}=await request("/api/demo",{
+              method:"POST",headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({command,picked:state.picks.map(player=>player.id),presentation:state.presentation})
+            });
+            candidates=draw=>eligibleForSlot(draw).filter(player=>player.id===ids[draw.picks.length-state.picks.length]);
+          }
+          const next = applyCommand(state, command, randomIndex,candidates);
           await waitForDraw();
           celebrate(state, next);
           saveDemo(next);
@@ -288,14 +295,17 @@ export function TournamentApp({ mode, practice = false }) {
   }
 
   function upload(file,reviewAll=false,choices={}) {
-    if(state.roster.length && !reviewRoster && !confirm(`¿Reemplazar la nómina del ${practice?"ensayo y borrar sus jugadas":"borrador oficial"} con ${file.name}?`)) return;
+    if(state.roster.length && !reviewRoster && !confirm(`¿Reemplazar la nómina del ${practice?"ensayo y borrar sus jugadas":"borrador oficial"} con ${file?.name ?? "la lista ingresada"}?`)) return;
     perform(async () => {
       const body = new FormData();
-      body.set("file", file);
+      if (file) body.set("file", file);
       body.set("revision", String(revision));
       body.set("reviewAll",reviewAll?"1":"0");
       body.set("choices",JSON.stringify(choices));
-      const data=await request(api, { method: "POST", body });
+      const data=await request(api, file ? {method:"POST",body} : {
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({revision,command:{type:"importDraft",choices,reviewAll}})
+      });
       if(data.pending) {
         setReviewRoster({file,reviewAll,pending:data.pending});
         return;
@@ -412,9 +422,15 @@ export function TournamentApp({ mode, practice = false }) {
                 <div className="progress" aria-hidden><i style={{ width: `${state.picks.length / TOTAL * 100}%` }} /></div>
               </div>
               {signedIn && <CopyTeams state={state} practice={practice}/>}
+              {!live && (demo || practice || state.confirmed) && stage === "players" && <div className="draw-presentation" role="group" aria-label="Presentación del sorteo">
+                {[["packs","Sobres"],["drum","Tómbola"]].map(([mode,label])=><button key={mode}
+                  className={(state.presentation ?? "packs")===mode ? "primary":"secondary"}
+                  aria-pressed={(state.presentation ?? "packs")===mode} disabled={busy || !!batch}
+                  onClick={()=>{if ((state.presentation ?? "packs")!==mode) execute({type:"presentation",mode})}}>{label}</button>)}
+              </div>}
               <DrawReveal state={state} event={reveal} drawing={drawing} busy={busy} live={live}
                 openPack={!live && (demo || practice || state.confirmed) && stage === "players" ? () => execute({ type: "pick" }) : undefined} />
-              {!live && (demo || practice || state.confirmed) && stage === "players" &&
+              {!live && state.presentation!=="drum" && (demo || practice || state.confirmed) && stage === "players" &&
                 <QuickDrawButtons assigned={state.picks.length} mode={drawMode} busy={busy} execute={execute}/>}
               <TeamsBoard state={state} reveal={drawing ? null : reveal} />
             </div>
