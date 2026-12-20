@@ -37,6 +37,7 @@
 .account-access{width:100%;padding:14px;border:1px solid var(--border);background:#0a1524;border-radius:9px;justify-content:space-between}
 .account-access span{font-size:12px;color:var(--muted);margin-right:8px}
 .account-access p{width:100%;line-height:1.5}
+.account-access .access-link{width:100%;min-width:0;padding:10px;color:var(--text);background:#08121a;border:1px solid var(--border);border-radius:8px}
 .accounts .account-access code{user-select:all;font-size:16px}
 .portrait-dialog{padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;color:var(--text);max-width:96vw;max-height:94dvh}
 .portrait-dialog::backdrop{background:#060d1edf}
@@ -47,3 +48,15 @@
 .credential-fields{display:grid;gap:6px;overflow-wrap:anywhere}
 .credential-fields span{display:inline-block;width:54px}
 .accounts .credential-fields .access-user{color:var(--text);font-size:14px}
+.preparation{padding:16px}
+.prep-heading,.prep-heading h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.prep-heading h2{font-size:18px}
+.prep-heading small,.prep-counts button{color:var(--muted)}
+.prep-heading button{margin-left:auto}
+.prep-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:6px;margin-top:12px}
+.prep-counts button{border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:left;padding:9px}
+.prep-counts button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.prep-counts strong{display:block;font-size:20px;color:var(--text)}
+.preparation h3{margin:14px 0 8px}.preparation ul{list-style:none;padding:0;margin:8px 0 0}
+.copy-teams{margin-bottom:12px}.copy-teams p,.copy-teams label{display:block;margin-top:6px}
+.copy-teams textarea{width:100%;display:block}

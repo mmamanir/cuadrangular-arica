@@ -2,7 +2,7 @@ import { withPhotos, revokeInvitations, photos } from "../../../lib/photos.js";
 import { randomUUID, randomInt } from "node:crypto";
 import { getAuth } from "../../../lib/auth.js";
 import { loadTournament, saveTournament, StoreUnavailable } from "../../../lib/database.js";
-import { executeDraw, selectDraw } from "../../../lib/environments.js";
+import { AdministratorRequired, environment, executeDraw, selectDraw } from "../../../lib/environments.js";
 import { directoryFor, matchRoster } from "../../../lib/player-registry.js";
 import { closeSessions, listAccounts } from "../../../lib/accounts.js";
 import { DrawError, publicDraw } from "../../../lib/tournament.js";
@@ -14,10 +14,31 @@ const json = (data, status = 200) => Response.json(data, {
 });
 
 function failure(error) {
+  if (error instanceof AdministratorRequired) return json({error:error.message},403);
   if (error instanceof DrawError) return json({ error: error.message }, 422);
   if (error instanceof StoreUnavailable) return json({ error: error.message }, 503);
   console.error("Error en sorteo", error);
   return json({ error: "El sorteo no está disponible. Revisa la configuración de la base de datos." }, 503);
+}
+
+function privileges(session) {
+  const email=session?.user?.email;
+  const adminEmail=process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const organizerEmail=process.env.ORGANIZER_EMAIL?.trim().toLowerCase();
+  return {email,admin:Boolean(adminEmail && adminEmail!==organizerEmail && adminEmail===email?.toLowerCase())};
+}
+
+function adminPanel(request,session) {
+  const requested = new URL(request.url).searchParams.get("admin") === "1";
+  if (requested && !privileges(session).admin) {
+    throw new AdministratorRequired("Esta sección requiere la cuenta de administrador. Ingresa con esa cuenta para continuar.");
+  }
+  return requested;
+}
+
+function practiceSummary(stored) {
+  const draw = selectDraw(stored,true);
+  return {players:draw.roster.length, assigned:draw.picks.length, done:draw.done};
 }
 
 function practiceMode(request) {
@@ -26,16 +47,33 @@ function practiceMode(request) {
   return value === "practice";
 }
 
+async function organizerView(state,practice,session) {
+  const [accounts,portraits]=state.photoScope ? await Promise.all([
+    listAccounts(state.photoScope),photos(state.photoScope)
+  ]) : [[],[]];
+  const active=new Set(state.roster.map(player=>player.id));
+  const preparation={
+    accounts:accounts.filter(row=>active.has(row.player)).map(({player,accessed})=>({player,accessed:Boolean(accessed)})),
+    portraits:portraits.filter(row=>active.has(row.player)).map(row=>row.player)
+  };
+  return withPhotos({...state,history:state.history.length,isAdmin:privileges(session).admin,preparation},state.photoScope,practice,portraits);
+}
+
 export async function GET(request) {
   try {
-    const privateView = new URL(request.url).searchParams.get("organizer") === "1";
-    if (privateView && !await getAuth().api.getSession({ headers: request.headers })) {
+    const params = new URL(request.url).searchParams;
+    const privateView = params.get("organizer") === "1" || params.get("admin") === "1";
+    const session=privateView && await getAuth().api.getSession({headers:request.headers});
+    if (privateView && !session) {
       return json({ error: "Inicia sesión para organizar el sorteo." }, 401);
     }
+    const dashboard = adminPanel(request,session);
     const { state:stored, revision } = await loadTournament();
     const practice = practiceMode(request);
     const state = selectDraw(stored,practice);
-    return json({ revision, state: await withPhotos(privateView ? { ...state, history: state.history.length } : publicDraw(state),state.photoScope,practice) });
+    const view=privateView ? await organizerView(state,practice,session) : await withPhotos(publicDraw(state),state.photoScope,practice);
+    if (dashboard) view.practiceSummary = practiceSummary(stored);
+    return json({revision,state:view});
   } catch (error) {
     return failure(error);
   }
@@ -47,9 +85,11 @@ export async function POST(request) {
     if (origin && origin !== new URL(process.env.BETTER_AUTH_URL || request.url).origin) {
       return json({ error: "Origen de la solicitud inválido." }, 403);
     }
-    if (!await getAuth().api.getSession({ headers: request.headers })) {
+    const session=await getAuth().api.getSession({headers:request.headers});
+    if (!session) {
       return json({ error: "Inicia sesión para editar el sorteo." }, 401);
     }
+    const dashboard = adminPanel(request,session);
     const length = Number(request.headers.get("content-length") || 0);
     if (length > 1_100_000) return json({ error: "El archivo es demasiado grande." }, 413);
     let revision, command;
@@ -76,8 +116,10 @@ export async function POST(request) {
     const practice = practiceMode(request);
     const scope = randomUUID();
     let summary;
-    if (command.type==="import" && !current.state.roster.length) {
-      const directory=directoryFor(current.state,scope);
+    const selected=environment(current.state,practice);
+    if(command.type==="import" && selected.confirmed && !practice) throw new DrawError("La nómina oficial ya está confirmada.");
+    if (command.type==="import") {
+      const directory=directoryFor(selected,scope);
       const plan=matchRoster(directory,command.rows,command.choices,command.reviewAll);
       const accounts=await listAccounts(directory.scope);
       if (plan.pending.length) {
@@ -91,13 +133,14 @@ export async function POST(request) {
         accounts:accounts.filter(a=>ids.has(a.player)).length,
         photos:portraits.filter(p=>ids.has(p.player) && p.status!=="open").length};
     }
-    const next = executeDraw(current.state,practice,command,randomInt,scope);
+    const next = executeDraw(current.state,practice,command,randomInt,scope,privileges(session));
     if (!await saveTournament(revision, next)) {
       return json({ error: "El sorteo cambió. Se actualizó el tablero. Intenta de nuevo." }, 409);
     }
-    if (!next.roster.length && current.state.photoScope) await Promise.all([revokeInvitations(current.state.photoScope),closeSessions(current.state.photoScope)]);
-    const view = selectDraw(next,practice);
-    return json({ revision: revision + 1, summary, state: await withPhotos({ ...view, history: view.history.length },view.photoScope,practice) });
+    if (command.type==="delete" && selected.photoScope) await Promise.all([revokeInvitations(selected.photoScope),closeSessions(selected.photoScope)]);
+    const view = await organizerView(selectDraw(next,practice),practice,session);
+    if (dashboard) view.practiceSummary = practiceSummary(next);
+    return json({revision:revision+1,summary,state:view});
   } catch (error) {
     return failure(error);
   }

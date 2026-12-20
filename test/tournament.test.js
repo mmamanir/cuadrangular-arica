@@ -12,6 +12,27 @@ import {
 const first = () => 0;
 const execute = (state, command) => applyCommand(state, command, first);
 
+test("las tandas respetan los bombos, las asignaciones previas y el último grupo incompleto", () => {
+  const start = execute(makeDraw(DEMO_ROSTER), {type:"pick"});
+  const ten = {type:"pickBatch", count:10};
+  const all = {type:"pickBatch", count:"all"};
+  const partial = execute(start, ten);
+  assert.equal(partial.picks.length, 11);
+  assert.deepEqual(partial.picks[0], start.picks[0]);
+  assert.equal(publicDraw(partial).batchStart, 1);
+  assert.equal(execute(partial, {type:"undo"}).picks.length, 10);
+  let draw = partial;
+  for (const size of [21, 31, 41, 44]) {
+    draw = execute(draw, ten);
+    assert.equal(draw.picks.length, size);
+  }
+  assert.deepEqual(draw.picks, execute(start, all).picks);
+  assert.equal(new Set(draw.picks.map(p=>p.id)).size, 44);
+  assert.equal(stageOf(draw), "colors");
+  assert.throws(()=>execute(draw, ten));
+  assert.throws(()=>execute(start, {type:"pickBatch",count:-1}));
+});
+
 test("card attributes reflect the level and position and allow random variation", () => {
   const middle = () => 7;
   const striker = rollCardStats("delantero", 8, middle);

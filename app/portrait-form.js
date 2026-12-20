@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { playerUrl } from "../lib/player-mode";
 import { DEMO_ROSTER } from "../lib/demo-roster";
 import { eventTitle } from "../lib/event";
 import { positionLabel } from "../lib/tournament";
@@ -18,7 +19,7 @@ export default function PortraitForm({managed,onSaved}) {
     if (managed) return;
     const token = location.hash.slice(1);
     if (token==="perfil") {
-      fetch("/api/players",{cache:"no-store"}).then(async r=>{
+      fetch(playerUrl("/api/players"),{cache:"no-store"}).then(async r=>{
         if(!r.ok) throw Error("Inicia sesión como jugador.");
         const {name,position}=await r.json();
         setPlayer({name,position,self:true});
@@ -71,7 +72,7 @@ export default function PortraitForm({managed,onSaved}) {
     {player ? <>
       <h1>{done ? "Foto enviada" : player.name}</h1>
       {done ? <><p>Tu foto ya está lista. Aparecerá en tu carta y en la cancha cuando salgas en el sorteo.</p>
-        {player.id && <a className="primary" href="/demo">Volver a la demo</a>}{player.self && <a className="primary" href="/jugador">Mi perfil</a>}</> :
+        {player.id && <a className="primary" href="/demo">Volver a la demo</a>}{player.self && <a className="primary" href={playerUrl("/jugador")}>Mi perfil</a>}</> :
       <form onSubmit={send}>
         {managed?.replacing && <p role="alert">La nueva foto reemplazará a la anterior en cuanto la envíes.</p>}
         <p>De frente, con luz natural y fondo liso. Deja espacio sobre el pelo y muestra los hombros.</p>

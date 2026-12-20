@@ -5,11 +5,12 @@ App en Next.js para ensayar y realizar un cuadrangular de 4 equipos con formaci�
 | Ruta | Uso |
 | --- | --- |
 | `/` | Inicio para espectadores, jugadores y administración. |
-| `/jugador` | Acceso con usuario y clave, fotografía y equipo oficial. |
+| `/jugador` | Acceso por enlace personal o con usuario y clave, fotografía y equipo oficial. |
 | `/ensayo` | Administración del ensayo general con la cuenta del organizador. |
 | `/ensayo/en-vivo` | Tablero público de práctica marcado como ensayo. |
 | `/demo` | Solo en localhost. Demo de 44 jugadores ficticios. El avance queda guardado en el navegador. Incluye un Excel de ejemplo con la misma nómina. |
 | `/organizador` | Inicio de sesión privado, carga Excel y edición del sorteo real. |
+| `/administrador` | Panel privado del administrador para revisar el oficial y el ensayo, editar y recuperar el oficial. |
 | `/en-vivo` | Tablero público de solo lectura. Consulta los cambios cada pocos segundos y muestra solo a jugadores ya asignados. |
 
 ## Desarrollo local
@@ -20,14 +21,23 @@ La demo funciona por sí sola. Para habilitar el torneo real, copia `.env.exampl
 
 ## Cuentas y ambientes
 
-1. Entra en **Administración** y elige **Ensayo** u **Oficial**. Importa el Excel una sola vez. Ambos comparten la nómina, las cuentas y los retratos. Cada sorteo mantiene sus propias asignaciones, estadísticas, camisetas, cruces, horarios, resultados e historial.
+1. Entra en **Organizador** y elige **Ensayo** u **Oficial**. Cada ambiente tiene su propio Excel, fichas, cuentas, retratos y resultados. En el ensayo puedes reemplazar el archivo, reiniciar con los mismos jugadores o borrar el ensayo. **Ensayar con una copia del oficial** crea un ensayo nuevo con esos nombres, posiciones y niveles y con fichas independientes. En el oficial revisa el borrador y pulsa **Confirmar nómina oficial** antes del primer sorteo. Las nóminas oficiales anteriores a esta versión se consideran confirmadas.
 2. En **Usuarios**, pulsa **Generar usuarios**. Se crean las cuentas que falten. Los nombres repetidos se distinguen con sufijos numéricos. Para una nómina antigua sin identificador, habilita primero las fotografías.
-3. Usa **WhatsApp** en cada fila, revisa el nombre y pulsa **Abrir WhatsApp**. Selecciona al destinatario en privado. La aplicación prepara el texto y deja el envío en tus manos. En localhost, los enlaces solo funcionan en tu equipo. Para invitar desde otros dispositivos usa la URL HTTPS publicada.
-4. El organizador puede consultar una clave con **Ver clave** y copiar los datos o preparar un mensaje incluso al volver al panel. Se oculta a los 90 segundos. En cuentas antiguas, **Ver clave** o **WhatsApp** genera una clave adicional una sola vez y permite consultarla de nuevo. La contraseña original sigue funcionando. **Renovar clave** invalida ambas claves y la sesión anterior. Se admite una sesión de jugador por cuenta durante siete días. Tras ocho intentos fallidos espera cinco minutos.
-5. El perfil del jugador solo muestra datos del oficial. El público con el enlace de ensayo puede ver los retratos y los nombres de los jugadores sorteados allí. **Reiniciar ensayo** conserva la nómina y el oficial. **Eliminar nómina compartida**, desde el oficial antes de la primera asignación, elimina las inscripciones y el ensayo, cierra las sesiones de jugadores e invalida los enlaces de carga pendientes. Conserva las fichas, usuarios, contraseñas y retratos.
-6. La tabla privada `player_logins` se crea al usar los accesos. Las credenciales de jugador no sirven para acceder a la administración.
+3. Pulsa **Copiar acceso** para copiar solo la URL o **WhatsApp** para preparar un saludo con el enlace. Revisa el nombre, pulsa **Abrir WhatsApp** y selecciona el chat privado del jugador. En localhost, los enlaces solo funcionan en tu equipo. Para invitar desde otros dispositivos usa la URL HTTPS publicada.
+4. Quien abra el enlace entra directamente al perfil y puede subir una fotografía. El enlace se puede reutilizar durante siete días. Enviar otro enlace mantiene los anteriores hasta que venzan. **Renovar clave** revoca los enlaces y claves anteriores del jugador y cierra su sesión. Solo se admite una sesión por jugador, con una duración de siete días desde el ingreso.
+5. **Ver clave** permite el ingreso manual. En cuentas antiguas genera una clave adicional una sola vez y conserva la original. Tras ocho intentos fallidos de ingreso manual espera cinco minutos. Las claves y los enlaces se ocultan en el panel a los 90 segundos.
+6. Cada enlace abre el perfil del ambiente correspondiente. El jugador puede cargar su foto después de ser sorteado o solicitar una corrección de nombre. En **Corregir nombres**, el organizador puede revisar la solicitud o corregir el nombre directamente. Se conserva la identidad, el equipo y el historial de correcciones.
+7. Las tablas privadas `player_logins` y `player_access_links` se crean automáticamente. Los enlaces llevan un código aleatorio en el fragmento de la URL. El navegador lo retira de la barra de direcciones y lo envía por POST para iniciar la sesión. La base de datos guarda solo su hash. Las credenciales de jugador no dan acceso a la administración.
 
 Las claves de torneo generadas por el servidor se verifican con scrypt y sal individual. La versión 2 permite reconstruirlas con HMAC a partir del identificador, la sal aleatoria y un secreto del servidor. El listado de jugadores no incluye las claves. Solo el organizador autenticado puede consultar una por vez. Protege tanto la base de datos como el secreto. Puedes definir `PLAYER_CODE_SECRET` de al menos 32 caracteres antes de generar usuarios. Si se omite, se usa `BETTER_AUTH_SECRET`. Cambiar el secreto mantiene el ingreso con la clave vigente pero impide recuperarla hasta renovarla. Cada mensaje enviado a WhatsApp contiene los datos elegidos, así que confirma el destinatario antes de enviarlo.
+
+## Administrador del oficial
+
+Usa una cuenta privada distinta de la del organizador. En el servidor configura `ADMIN_EMAIL` con tu correo y, para crear la cuenta, `ADMIN_PASSWORD` con una contraseña de al menos 12 caracteres. Ejecuta `npm run setup:admin` contra la base de ese ambiente. Después puedes retirar `ADMIN_PASSWORD` del servidor. Conserva `ADMIN_EMAIL`.
+
+Entra en **Administrador** (`/administrador`) para revisar el cuadrangular oficial, incluso en borrador, y el ensayo independiente. Puedes corregir nombres y horarios, consultar equipos y resultados o abrir la edición completa con tu cuenta. Si el oficial está cerrado, pulsa **Reabrir torneo** para editarlo conservando sus resultados.
+
+Solo el administrador puede deshacer jugadas del oficial, reabrirlo, cambiar horarios ya guardados, reiniciarlo o eliminarlo. **Reiniciar oficial** conserva la nómina confirmada para repetir el sorteo. **Eliminar sorteo oficial** retira la nómina y los resultados para que el organizador pueda cargar otro Excel. Conserva el registro de fichas, fotos y cuentas para reutilizarlas. En el ensayo el organizador puede deshacer, reiniciar y borrar libremente.
 
 ## Volver a cargar jugadores
 
@@ -41,7 +51,7 @@ Descarga la plantilla vacía desde el panel, completa Nombre y Nivel (un entero 
 
 Cada equipo recibe un jugador de cada bombo. Puedes sacar al azar desde la app o registrar un nombre extraído físicamente. Las camisetas y semifinales admiten ambos flujos. Carga cuatro horarios del mismo día en orden cronológico. Al registrar ambas semifinales, el tablero asigna a los equipos en el tercer lugar y en la final. Un resultado empatado requiere confirmar al ganador por desempate.
 
-Las notas y los jugadores que aún no salieron se mantienen en el panel privado. Puedes deshacer las 15 acciones más recientes. Los cambios concurrentes se protegen mediante revisión optimista, de modo que un panel atrasado deba refrescar antes de escribir.
+Las notas y los jugadores que aún no salieron se mantienen en el panel privado. El historial permite deshacer las 15 acciones más recientes según los permisos de cada cuenta. Los cambios concurrentes se protegen mediante revisión optimista, de modo que un panel atrasado deba refrescar antes de escribir.
 
 ## Fotografías y cartas
 

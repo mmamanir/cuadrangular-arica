@@ -1,3 +1,4 @@
+import { playerUrl } from "../lib/player-mode";
 import PortraitForm from "./portrait-form";
 import { useEffect, useState, useRef } from "react";
 import { Camera } from "lucide-react";
@@ -83,9 +84,9 @@ export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
 
       <div className="photo-list">{state.roster.filter(p=>p.name.toLowerCase().includes(filter.toLowerCase())).map(p=>{
         const row=rows.find(r=>r.player===p.id);
-        const image=row && row.status==="ready" && (row.image || "/api/photos?image="+row.version);
+        const image=row && row.status==="ready" && (row.image || playerUrl("/api/photos?image="+row.version));
         const expired = row?.expires && Number(row.expires)<Date.now();
-        const url = typeof window !== "undefined" ? location.origin+"/foto#"+(demo?"demo-"+p.id:row?.token) : "";
+        const url = typeof window !== "undefined" ? location.origin+playerUrl("/foto#"+(demo?"demo-"+p.id:row?.token)) : "";
         return <div className="photo-row" key={p.id}>
           <div><strong>{p.name}</strong><small>{positionLabel(p.position)} · {image ? "Foto lista" : expired?"Enlace vencido":row?"Enlace activo":"Sin foto"}</small></div>
           {demo ? <a className="secondary" href={url} target="_blank" rel="noreferrer">{image?"Cambiar foto":"Subir foto"}</a> : <button className="secondary" disabled={busy} onClick={()=>setUpload({

@@ -10,22 +10,70 @@ import { executeDraw,selectDraw } from "../lib/environments.js";
 import { revealCode,usernames,generateAccounts,authenticate,currentPlayer,listAccounts,clearAccounts } from "../lib/accounts.js";
 import {getDatabase} from "../lib/database.js";
 
-test("la nómina se comparte, los resultados y el historial quedan separados",()=>{
-  const start=executeDraw(emptyDraw(),true,{type:"import",rows:DEMO_ROSTER},()=>0,"group");
-  const rehearsal=executeDraw(start,true,{type:"pick"},()=>0);
-  assert.equal(selectDraw(rehearsal,false).picks.length,0);
-  const official=executeDraw(rehearsal,false,{type:"pick"},()=>1);
-  const restored=executeDraw(official,false,{type:"undo"},()=>0);
-  assert.deepEqual(restored.rehearsal,rehearsal.rehearsal);
-  assert.equal(selectDraw(official,true).picks.length,1);
-  assert.notEqual(official.picks[0].id,official.rehearsal.picks[0].id);
-  const reset=executeDraw(official,true,{type:"reset"});
-  assert.deepEqual(publicDraw(reset),publicDraw(official));
-  assert.equal(selectDraw(reset,true).picks.length,0);
-  assert.equal(reset.photoScope,"group");
-  assert.throws(()=>executeDraw(reset,false,{type:"reset"}));
-  assert.throws(()=>executeDraw(reset,true,{type:"undo"}));
-  assert.throws(()=>executeDraw(start,false,{type:"undo"}));
+test("ensayo independiente, confirmación del oficial y recuperación administrativa",()=>{
+  const load=(s,p,rows=DEMO_ROSTER)=>executeDraw(s,p,{type:"import",rows},()=>0,p?"practice":"official");
+  const run=(s,p,type,actor={},extra={})=>executeDraw(s,p,{type,...extra},()=>0,"unused",actor);
+  const draft=load(emptyDraw(),false);
+  assert.throws(()=>run(draft,false,"pick"));
+  const confirmed=run(load(draft,false),false,"confirm");
+  const official=run(confirmed,false,"pick");
+  const players=DEMO_ROSTER.map(p=>({...p,name:"Ensayo "+p.name}));
+  const practice=load(official,true,players);
+  assert.notEqual(practice.photoScope,practice.rehearsal.photoScope);
+  const changed=run(practice,true,"pick");
+  for(const state of [changed,run(changed,true,"reset"),run(changed,true,"delete"),load(changed,true)])
+    assert.deepEqual(selectDraw(state,false),selectDraw(official,false));
+  assert.throws(()=>load(practice,false));
+  for(const type of ["reset","delete","undo"]) {
+    assert.throws(()=>run(practice,false,type));
+    assert.deepEqual(run(practice,false,type,{admin:true}).rehearsal,practice.rehearsal);
+  }
+  const copied=run(practice,true,"copyOfficial");
+  assert.notEqual(copied.rehearsal.photoScope,copied.photoScope);
+  assert.equal(copied.rehearsal.picks.length,0);
+  assert.deepEqual(copied.rehearsal.roster.map(p=>p.name),official.roster.map(p=>p.name));
+  const reset=run(practice,false,"reset",{admin:true});
+  assert.deepEqual(reset.roster,official.roster);
+  assert.equal(reset.picks.length,0);
+  assert.throws(()=>run(reset,false,"undo"));
+  assert.throws(()=>load(reset,false));
+  const player=official.picks[0].id;
+  const renamed=run(practice,false,"rename",{email:"test@example.com"},{player,name:"Nombre corregido"});
+  assert.deepEqual(renamed.picks[0],{...official.picks[0],name:"Nombre corregido"});
+  assert.equal(renamed.nameChanges[0].from,official.picks[0].name);
+  assert.throws(()=>run(renamed,false,"undo"),/administrador/);
+  assert.equal(run(changed,true,"undo").rehearsal.picks.length,0);
+  const undone=run(renamed,false,"undo",{admin:true});
+  assert.equal(undone.roster.find(p=>p.id===player).name,"Nombre corregido");
+  assert.throws(()=>run(undone,false,"undo"));
+  assert.equal(undone.confirmed,true);
+});
+
+test("solo el administrador puede reabrir, reprogramar o repetir un oficial terminado",()=>{
+  const run=(s,type,extra={},admin=false)=>executeDraw(s,false,{type,...extra},()=>0,"official",{admin});
+  let state=run(emptyDraw(),"import",{rows:DEMO_ROSTER});
+  state=run(run(state,"confirm"),"pickBatch",{count:"all"});
+  for(let i=0;i<4;i++) state=run(state,"color");
+  state=run(run(state,"pairings"),"schedule",{times:["10:00","11:00","12:00","13:00"]});
+  for(let index=0;index<4;index++) state=run(state,"score",{index,home:1,away:0});
+  const closed=run(state,"finish");
+  for(const type of ["undo","reset","delete"]) {
+    assert.throws(()=>run(closed,type,{admin:true}),/administrador/);
+  }
+  const reopened=run(closed,"undo",{},true);
+  assert.equal(reopened.done,false);
+  const times=["10:30","11:30","12:30","13:30"];
+  assert.throws(()=>run(reopened,"reschedule",{times}),/administrador/);
+  const edited=run(reopened,"reschedule",{times,swap:true},true);
+  assert.deepEqual(edited.times,times);
+  assert.deepEqual(edited.pairings,closed.pairings);
+  assert.deepEqual(edited.matches,closed.matches);
+  const reset=run(closed,"reset",{},true);
+  assert.deepEqual(reset.roster,closed.roster);
+  assert.equal(run(reset,"pick").picks.length,1);
+  const deleted=run(closed,"delete",{},true);
+  assert.equal(deleted.roster.length,0);
+  assert.equal(run(deleted,"import",{rows:DEMO_ROSTER}).confirmed,false);
 });
 
 test("nombres repetidos, generación incremental y renovación de clave",async t=>{

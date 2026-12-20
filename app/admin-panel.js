@@ -1,0 +1,99 @@
+import { RefreshCw, RotateCcw, ShieldCheck, Trash2, Undo2 } from "lucide-react";
+import { positionLabel, stageOf, teamName, TOTAL } from "../lib/tournament";
+import { MATCH_LABELS, MatchBoard, TeamsBoard } from "./scoreboard";
+import { STEPS } from "./draw-controls";
+import "./admin.css";
+
+function phase(draw) {
+  if (!draw.roster.length) return "Sin nómina";
+  if (!draw.confirmed) return "Borrador";
+  if (draw.done) return "Torneo cerrado";
+  if (!draw.picks.length) return "Nómina confirmada";
+  return STEPS.find(step => step.id === stageOf(draw)).label;
+}
+
+function OfficialActions({state,busy,execute}) {
+  const actions = [
+    {
+      type:"undo", title:state.done ? "Reabrir torneo" : "Deshacer última acción", Icon:Undo2,
+      disabled:!state.picks.length || !state.history,
+      question:state.done ? "¿Reabrir el torneo oficial para editarlo? Se conservarán los resultados." : "¿Deshacer la última acción del oficial? En una tanda se retira solo el último jugador asignado."
+    },
+    {
+      type:"reset", title:"Reiniciar oficial", Icon:RotateCcw,
+      disabled:!state.picks.length,
+      question:"¿Reiniciar el sorteo oficial? Se conservarán los jugadores y sus fichas. Se borrarán las asignaciones, camisetas, cruces, horarios y resultados."
+    },
+    {
+      type:"delete", title:"Eliminar sorteo oficial", Icon:Trash2,
+      disabled:!state.roster.length,
+      question:"¿Eliminar el sorteo oficial completo? Se retirará la nómina y se borrarán los resultados. El organizador podrá cargar otro Excel. Las fichas y fotos quedarán guardadas."
+    }
+  ];
+  return <section className="admin-box admin-actions">
+    <h2>Recuperación del oficial</h2>
+    <p>Reiniciar vuelve al primer jugador con la misma nómina. Eliminar permite cargar una nueva.</p>
+    <div>{actions.map(({type,title,Icon,disabled,question}) =>
+      <button key={type} disabled={busy || disabled} className="secondary" onClick={()=>{
+        if (window.confirm(question)) execute({type});
+      }}><Icon size={16}/>{title}</button>
+    )}</div>
+  </section>;
+}
+
+function EditTimes({state,busy,execute}) {
+  return <form key={state.times.join()} className="admin-times" onSubmit={e=>{
+    e.preventDefault();
+    const times = new FormData(e.currentTarget).getAll("time");
+    execute({type:"reschedule",times});
+  }}>
+    {MATCH_LABELS.map((label,index)=><label key={label}>{label}
+      <input name="time" type="time" required defaultValue={state.times[index]}/>
+    </label>)}
+    <button className="primary" disabled={busy}>Guardar horarios</button>
+  </form>;
+}
+
+export function AdminPanel({state,busy,execute,refresh,children}) {
+  const rehearsal = state.practiceSummary;
+  const picks = new Map(state.picks.map(p => [p.id,p]));
+  return <div className="admin-panel">
+    <header>
+      <h2><ShieldCheck size={22}/> Panel de administrador</h2>
+      <button className="secondary" disabled={busy} onClick={refresh}><RefreshCw size={16}/> Actualizar</button>
+    </header>
+    <div className="admin-draws">
+      <section className="admin-box">
+        <h3>Sorteo oficial</h3>
+        <strong>{phase(state)}</strong>
+        <p>{state.roster.length} inscritos · {state.picks.length} de {TOTAL} asignados</p>
+        <a className="primary" href="/organizador">Abrir y editar oficial</a>
+      </section>
+      <section className="admin-box">
+        <h3>Ensayo</h3>
+        <strong>{rehearsal.done ? "Cerrado" : rehearsal.assigned ? "En curso" : rehearsal.players ? "Listo para sortear" : "Sin nómina"}</strong>
+        <p>{rehearsal.players} inscritos · {rehearsal.assigned} de {TOTAL} asignados</p>
+        <a className="secondary" href="/ensayo">Abrir y editar ensayo</a>
+      </section>
+    </div>
+    <OfficialActions state={state} busy={busy} execute={execute}/>
+    {!!state.roster.length && <>
+      <details className="admin-box">
+        <summary>Nómina oficial ({state.roster.length})</summary>
+        <div className="admin-table"><table>
+          <thead><tr>{["Jugador","Posición","Nivel","Bombo","Equipo"].map(label=><th key={label}>{label}</th>)}</tr></thead>
+          <tbody>{state.roster.map(p=><tr key={p.id}>
+            <td>{p.name}</td><td>{positionLabel(p.position)}</td><td>{p.level}</td><td>{p.pot}</td>
+            <td>{picks.has(p.id) ? teamName(state,picks.get(p.id).team) : "Pendiente"}</td>
+          </tr>)}</tbody>
+        </table></div>
+      </details>
+      {children}
+    </>}
+    {!!state.pairings.length && <div>
+      <MatchBoard state={state}/>
+      {!!state.times.length && !state.done && <EditTimes state={state} busy={busy} execute={execute}/>}
+    </div>}
+    {!!state.picks.length && <TeamsBoard state={state}/>}
+  </div>;
+}

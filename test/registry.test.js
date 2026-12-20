@@ -11,7 +11,7 @@ import { generateAccounts,authenticate,listAccounts,closeSessions,currentPlayer,
 import { setupPhotos,invite,replacePortrait,photos,revokeInvitations,photoData } from "../lib/photos.js";
 import {getDatabase,initializeTournament,loadTournament,saveTournament} from "../lib/database.js";
 
-const remove=state=>executeDraw(state,false,{type:"undo",confirmRemoval:true,confirmScope:state.photoScope});
+const remove=state=>executeDraw(state,false,{type:"delete"},null,"legacy",{admin:true});
 const load=(state,rows)=>executeDraw(state,false,{type:"import",rows},()=>0,"fresh");
 
 test("conserva jugadores de la versión anterior entre eliminaciones, reemplazos y cambios de orden",async t=>{
@@ -61,7 +61,7 @@ test("conserva jugadores de la versión anterior entre eliminaciones, reemplazos
   assert.equal(saved.find(p=>p.player===2).status,"ready");
   assert.equal(saved.find(p=>p.player===1).status,"ready");
   assert.equal(restored.picks.length,0);
-  assert.equal(restored.history.length,1);
+  assert.equal(restored.history.length,0);
 });
 
 test("homónimos requieren selección y no comparten fichas ni nombres de acceso",()=>{

@@ -10,6 +10,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "setup:admin": "node --env-file-if-exists=.env.local scripts/setup-organizer.mjs --admin",
     "setup:organizer": "node --env-file-if-exists=.env.local scripts/setup-organizer.mjs",
     "test": "node --test",
     "predev": "node scripts/photo-assets.mjs",

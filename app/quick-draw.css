@@ -1,0 +1,146 @@
+.quick-draw {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+}
+.quick-draw button { min-height: 46px; }
+.draw-confirm, .arrival-show {
+  color: var(--text);
+  background: radial-gradient(ellipse at 30% 0%, #20375c, #0c162b 65%);
+  border: 1px solid #476183;
+  box-shadow: 0 25px 100px #000a;
+  border-radius: 20px;
+  max-height: 96dvh;
+  max-width: 96vw;
+  padding: clamp(12px, 2vw, 24px);
+}
+.draw-confirm::backdrop, .arrival-show::backdrop {
+  background: #030816dc;
+  backdrop-filter: blur(6px);
+}
+body:has(.arrival-show[open], .draw-confirm[open]) { overflow: hidden; }
+.draw-confirm { width: 430px; padding: 24px; }
+.draw-confirm small, .arrival-top small {
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.draw-confirm h2, .arrival-top h2 { font: 800 clamp(26px, 4vw, 36px)/1.05 var(--heading); }
+.draw-confirm h2 { margin: 12px 0; }
+.draw-confirm p { color: #cedbef; line-height: 1.55; }
+.draw-confirm > div { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+.draw-confirm button, .arrival-bottom button { min-height: 44px; }
+.arrival-show { width: min(790px, 96vw); }
+.arrival-top, .arrival-bottom, .arrival-team header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.arrival-top strong { font: 800 34px/1 var(--heading); font-variant-numeric: tabular-nums; }
+.arrival-top strong span { color: var(--muted); font-size: 21px; }
+.arrival-show progress {
+  width: 100%;
+  appearance: none;
+  display: block;
+  height: 5px;
+  margin: 12px 0 16px;
+  border: none;
+  border-radius: 6px;
+  background: #243855;
+  overflow: hidden;
+}
+.arrival-show progress::-webkit-progress-bar { background: #243855; }
+.arrival-show progress::-webkit-progress-value { background: var(--accent); transition: width .24s; }
+.arrival-show progress::-moz-progress-bar { background: var(--accent); }
+.arrival-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(7px, 1.6vw, 14px); }
+.arrival-team {
+  min-width: 0;
+  border: 1px solid #3c506e;
+  border-radius: 13px;
+  background: #0d1a30;
+  padding: clamp(7px, 1.4vw, 12px);
+  animation: field-rise .32s ease-out both;
+}
+.arrival-team header { font-size: 13px; margin-bottom: 7px; }
+.arrival-team header strong { color: var(--club); }
+.arrival-team header span { color: #d9e5f5; font-variant-numeric: tabular-nums; }
+.arrival-field {
+  position: relative;
+  height: clamp(110px, calc(47dvh - 210px), 214px);
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  border: 1px solid #468775;
+  border-radius: 7px;
+  background: linear-gradient(transparent 49.5%,#c7ffe947 49.5% 50.5%,transparent 50.5%),
+    repeating-linear-gradient(90deg,#ffffff06 0 12.5%, transparent 12.5% 25%),
+    radial-gradient(ellipse at center,#1b6459,#103c39);
+}
+.arrival-field::before, .arrival-field::after {
+  position: absolute;
+  content: "";
+  left: 50%;
+  border: 1px solid #c7ffe941;
+  pointer-events: none;
+}
+.arrival-field::before { top: 50%; height: 30%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; }
+.arrival-field::after { top: 0; transform: translateX(-50%); width: 42%; height: 20%; border-top: none; }
+.arrival-line { display: flex; justify-content: space-around; align-items: center; min-height: 0; padding: 0 3%; }
+.arrival-line:last-child { padding: 0 19%; }
+.arrival-slot {
+  position: relative;
+  height: 78%;
+  max-height: 38px;
+  aspect-ratio: 1;
+  border: 1px dashed #b4e2d478;
+  border-radius: 50%;
+  background: #09292466;
+}
+.arrival-slot.filled { border: 2px solid var(--club); background: var(--club); box-shadow: 0 3px 6px #001d29a1; }
+.arrival-slot > * { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.arrival-slot.landed { z-index: 1; animation: join-team .58s cubic-bezier(.2,.85,.35,1) both; }
+.arrival-slot.landed::after {
+  content: ""; position: absolute; inset: -4px; border: 2px solid var(--club); border-radius: 50%;
+  animation: join-ring .7s .27s ease-out both;
+}
+.arrival-team footer { display: grid; align-content: center; text-align: center; min-height: 46px; margin-top: 5px; }
+.arrival-team footer strong { font-size: clamp(13px,2vw,17px); overflow-wrap: anywhere; line-height: 1.15; }
+.arrival-team footer small { color: var(--club); font-size: 12px; min-height: 15px; }
+.arrival-new { animation: name-rise .4s ease-out both; }
+.arrival-bottom { margin-top: 14px; font-size: 13px; }
+.arrival-bottom span { display: flex; align-items: center; gap: 5px; color: var(--accent); }
+@keyframes field-rise { from { opacity: 0; transform: translateY(9px); } }
+@keyframes join-team {
+  0% { opacity: 0; transform: translateY(32px) scale(1.8) rotate(-14deg); }
+  55% { opacity: 1; transform: translateY(-3px) scale(1.17); box-shadow: 0 0 18px var(--club); }
+  76% { transform: translateY(1px) scale(.95); }
+  100% { transform: none; }
+}
+@keyframes join-ring { from { opacity: 1; transform: scale(.8); } to { opacity: 0; transform: scale(1.75); } }
+@keyframes name-rise { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 760px) {
+  .quick-draw { margin: 0; gap: 7px; }
+  .quick-draw button { padding-inline: 5px; font-size: 13px; }
+  .arrival-team footer { min-height: 48px; }
+  .arrival-field { height: clamp(105px, calc(46dvh - 190px), 166px); }
+  .arrival-slot { max-height: min(7.5vw, 32px); }
+  .arrival-bottom, .arrival-bottom button { font-size: 12px; }
+}
+@media (max-height: 700px) {
+  .arrival-show { padding: 9px; }
+  .arrival-team { padding: 6px; }
+  .arrival-grid { gap: 6px; }
+  .arrival-field { height: clamp(74px, calc(46dvh - 139px), 140px); }
+  .arrival-show progress { margin: 5px 0; }
+  .arrival-top h2 { font-size: 23px; }
+  .arrival-team footer { min-height: 33px; margin-top: 3px; }
+  .arrival-team footer strong { font-size: 13px; }
+  .arrival-bottom { margin-top: 5px; }
+}
+@media (orientation: landscape) and (max-height: 510px) and (min-width: 550px) {
+  .arrival-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .arrival-field { height: 30dvh; }
+  .arrival-team header { font-size: 11px; }
+}

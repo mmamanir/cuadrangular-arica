@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AccountsPanel } from "./accounts-panel";
 import { EventHeading } from "./event-title";
+import { PreparationPanel,CopyTeams } from "./organizer-summary";
 import { eventTitle } from "../lib/event";
 import { PhotosPanel } from "./photos-panel";
 import { DemoPhotos } from "./player-card";
@@ -13,6 +14,8 @@ import { TOTAL, applyCommand, emptyDraw, makeDraw, stageOf } from "../lib/tourna
 import { DrawControls, STEPS } from "./draw-controls";
 import { CARD_READ_MS, DrawReveal, getReveal } from "./draw-reveal";
 import { BoardHeading, Brand, MatchBoard, TeamsBoard } from "./scoreboard";
+import { QuickDrawButtons, QuickDrawShow } from "./quick-draw";
+import { AdminPanel } from "./admin-panel";
 
 const DEMO_KEY = "arica:demo:v2";
 const defaultDemo = makeDraw(DEMO_ROSTER);
@@ -32,6 +35,20 @@ function restoreDemo() {
   return { ...upgrade(saved), history: saved.history.map(upgrade) };
 }
 
+function NameCorrections({state,execute,busy}) {
+  const pending=Object.keys(state.nameRequests || {}).length;
+  return <details className="photo-panel"><summary className="photo-heading">Corregir nombres {pending>0 && `(${pending} pendientes)`}</summary>
+    <div className="photo-body"><div className="photo-list">{state.roster.map(p=>{
+      const requested=state.nameRequests?.[p.id];
+      return <form className="photo-row" key={p.id+":"+p.name+":"+requested} onSubmit={e=>{
+        e.preventDefault();execute({type:"rename",player:p.id,name:new FormData(e.currentTarget).get("name")});
+      }}><label>{p.name} · #{p.id}{requested && " · Solicitud pendiente"} <input name="name" required maxLength={80} defaultValue={requested || p.name}/></label>
+        <button disabled={busy} className="secondary">{requested?"Aprobar corrección":"Guardar nombre"}</button>
+        {requested && <button disabled={busy} type="button" className="secondary" onClick={()=>execute({type:"rejectName",player:p.id})}>Rechazar</button>}
+      </form>;
+    })}</div></div></details>;
+}
+
 function randomIndex(size) {
   const limit = 2 ** 32 - (2 ** 32 % size);
   const value = new Uint32Array(1);
@@ -39,9 +56,9 @@ function randomIndex(size) {
   return value[0] % size;
 }
 
-function Login({ onLogin, busy, practice }) {
+function Login({ onLogin, busy, practice, dashboard }) {
   return <section className="login control-panel" aria-labelledby="login-title">
-    <div className="panel-header"><span><ShieldCheck size={19} /></span><div><small>{practice ? "Ensayo general" : "Sorteo oficial"}</small><h2 id="login-title">Acceso del organizador</h2></div></div>
+    <div className="panel-header"><span><ShieldCheck size={19} /></span><div><small>{practice ? "Ensayo general" : "Sorteo oficial"}</small><h2 id="login-title">{dashboard ? "Acceso del administrador" : "Acceso del organizador"}</h2></div></div>
     <form onSubmit={(event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
@@ -51,7 +68,7 @@ function Login({ onLogin, busy, practice }) {
       <input id="email" name="email" type="email" autoComplete="username" required />
       <label htmlFor="password">Contraseña</label>
       <input id="password" name="password" type="password" autoComplete="current-password" required />
-      <button className="primary" disabled={busy}>Entrar al sorteo</button>
+      <button className="primary" disabled={busy}>{dashboard ? "Entrar al panel" : "Entrar al sorteo"}</button>
     </form>
   </section>;
 }
@@ -68,7 +85,8 @@ async function request(url, options) {
 }
 
 export function TournamentApp({ mode, practice = false }) {
-  const api = "/api/tournament?mode=" + (practice ? "practice":"official");
+  const dashboard = mode === "admin";
+  const api = "/api/tournament?mode=" + (practice ? "practice":"official") + (dashboard ? "&admin=1" : "");
   const privateUrl = api + "&organizer=1";
   const liveUrl = practice ? "/ensayo/en-vivo" : "/en-vivo";
   const demo = mode === "demo";
@@ -85,17 +103,30 @@ export function TournamentApp({ mode, practice = false }) {
   const [connected, setConnected] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [reveal, setReveal] = useState(null);
+  const [batch, setBatch] = useState(null);
+  const finishBatch = useCallback(() => setBatch(null), []);
+  const drawMode = demo ? "Demo" : practice ? "Ensayo" : "Sorteo oficial";
   const inFlight = useRef(false);
   const nextRevealKey = useRef(0);
   const stage = stageOf(state);
   const stepIndex = STEPS.findIndex((step) => step.id === stage);
   function celebrate(previous, next) {
+    if (next.batchStart != null && next.picks.length > previous.picks.length && previous.picks.length <= next.batchStart) {
+      setReveal(null);
+      setBatch({ start: next.batchStart, state: next, key: ++nextRevealKey.current });
+      return;
+    }
+    if (next.picks.length < previous.picks.length) setBatch(null);
     const event = getReveal(previous, next);
     if (event) setReveal({ ...event, key: ++nextRevealKey.current });
     else if (next.picks.length < previous.picks.length
       || Object.keys(next.colors).length < Object.keys(previous.colors).length
       || next.pairings.length < previous.pairings.length
       || (!next.matches[3] && previous.matches[3])) setReveal(null);
+  }
+
+  function onAccountsChange(accounts) {
+    setState(current=>({...current,preparation:{...current.preparation,accounts}}));
   }
 
   function update(data, animate = false) {
@@ -148,7 +179,7 @@ export function TournamentApp({ mode, practice = false }) {
         return pick.id !== current?.id || pick.cardSeed !== current?.cardSeed;
       });
       // After a correction or a long disconnection, return to the current draw.
-      if (corrected || snapshot.picks.length - previous.picks.length > 4) {
+      if (corrected || snapshot.batchStart != null || snapshot.picks.length - previous.picks.length > 4) {
         window.clearTimeout(playbackTimer);
         playbackTimer = undefined;
         publish(snapshot);
@@ -210,7 +241,10 @@ export function TournamentApp({ mode, practice = false }) {
       if (problem.status === 409) {
         try { update(await request(privateUrl)); } catch {}
       }
-      if (problem.status === 401) setSignedIn(false);
+      if (problem.status === 401 || (dashboard && problem.status === 403)) {
+        setSignedIn(false);
+        setState(emptyDraw());
+      }
       setError(problem.message);
     } finally {
       inFlight.current = false;
@@ -219,10 +253,6 @@ export function TournamentApp({ mode, practice = false }) {
   }
 
   function execute(command) {
-    if (!demo && command.type === "undo" && state.roster.length && !state.picks.length) {
-      if (practice || !confirm("¿Eliminar la nómina y el ensayo? Se conservarán los jugadores, sus usuarios, claves y fotos. Se cerrarán las sesiones de jugadores y vencerán los enlaces de carga pendientes.")) return;
-      command = {...command,confirmRemoval:true,confirmScope:state.photoScope};
-    }
     const spin = command.type === "pick" && command.id == null
       && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     async function waitForDraw() {
@@ -250,14 +280,15 @@ export function TournamentApp({ mode, practice = false }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ command, revision }),
         }), waitForDraw()]);
-        update(data, true);
+        update(data, !dashboard);
       } finally {
         if (spin) setDrawing(false);
       }
-    }, command.confirmRemoval ? "Nómina eliminada. Se conservaron los jugadores, las cuentas y las fotografías." : "Cambios guardados");
+    }, "Cambios guardados");
   }
 
   function upload(file,reviewAll=false,choices={}) {
+    if(state.roster.length && !reviewRoster && !confirm(`¿Reemplazar la nómina del ${practice?"ensayo y borrar sus jugadas":"borrador oficial"} con ${file.name}?`)) return;
     perform(async () => {
       const body = new FormData();
       body.set("file", file);
@@ -322,20 +353,20 @@ export function TournamentApp({ mode, practice = false }) {
         <Link href="/" aria-label={`${eventTitle}, inicio`}><Brand /></Link>
         <nav aria-label="Modos del torneo">
           <Link href="/ensayo" aria-current={practice && !live ? "page" : undefined}>Ensayo</Link>
-          <Link href="/organizador" aria-current={!practice && signedIn ? "page" : undefined}>Oficial</Link>
+          <Link href="/organizador" aria-current={!dashboard && !practice && signedIn ? "page" : undefined}>Oficial</Link>
           <Link href={liveUrl} aria-current={live ? "page" : undefined}><Radio size={15} /> En vivo</Link>
         </nav>
       </div>
     </header>
-    <main className={`shell${ready && stage !== "roster" && !state.done ? " tournament-active" : ""}${stage === "players" ? " drawing-players" : ""}`}>
+    <main className={`shell${!dashboard && ready && stage !== "roster" && !state.done ? " tournament-active" : ""}${stage === "players" ? " drawing-players" : ""}`}>
       <section className="hero">
         <div className="hero-content">
           <span className={`mode-tag ${live && connected ? "on-air" : ""}`}>
             {demo ? <Sparkles size={14} /> : <Radio size={14} />}
-            {demo ? "Modo demo" : practice ? "Ensayo general" : live ? connected ? "En vivo · Oficial" : "Tablero oficial" : "Sorteo oficial"}
+            {dashboard ? "Administrador" : demo ? "Modo demo" : practice ? "Ensayo general" : live ? connected ? "En vivo · Oficial" : "Tablero oficial" : "Sorteo oficial"}
           </span>
           <EventHeading />
-          <p>{demo ? "Ensaya el sorteo con 44 jugadores ficticios." : live ? "Sigue el sorteo, los cruces y los resultados." : "Carga tu nómina y organiza el sorteo del torneo."}</p>
+          <p>{dashboard ? "Revisa la configuración y administra el sorteo oficial." : demo ? "Ensaya el sorteo con 44 jugadores ficticios." : live ? "Sigue el sorteo, los cruces y los resultados." : "Carga tu nómina y organiza el sorteo del torneo."}</p>
         </div>
         <div className="hero-actions">
           {demo ? <a className="hero-link" href="/demo-jugadores.xlsx" download><ArrowDownToLine size={17} /> Excel de ejemplo</a>
@@ -345,15 +376,20 @@ export function TournamentApp({ mode, practice = false }) {
       </section>
 
       {practice && <div className="practice-banner">Ensayo general · Resultados no oficiales</div>}
-      {signedIn && <div className="draw-context">
+      {signedIn && !dashboard && <div className="draw-context">
         <strong>{practice ? "Ensayo general" : "Sorteo oficial"}</strong>
+        {state.isAdmin && <a href="/administrador">Panel de administrador</a>}
         <a href={practice ? "/organizador" : "/ensayo"}>{practice ? "Ir al oficial" : "Ir al ensayo"} →</a>
       </div>}
       {error && <div role="alert" className="message error">{error}</div>}
       {notice && <div role="status" className="message"><Check size={16} /> {notice}</div>}
 
       {!ready ? <p role="status" className="loading">Cargando torneo…</p>
-        : !demo && !live && !signedIn ? <Login practice={practice} onLogin={login} busy={busy} />
+        : !demo && !live && !signedIn ? <Login practice={practice} dashboard={dashboard} onLogin={login} busy={busy} />
+        : dashboard ? <AdminPanel state={state} busy={busy} execute={execute}
+            refresh={()=>perform(async()=>update(await request(privateUrl)))}>
+            {!!state.roster.length && <NameCorrections state={state} execute={execute} busy={busy}/>}
+          </AdminPanel>
         : <>
           <ol className="steps" aria-label="Etapas del sorteo">
             {STEPS.map(({ id, label, icon: Icon }, index) => <li className={index < stepIndex || state.done ? "complete" : id === stage ? "active" : ""} key={id}
@@ -362,17 +398,24 @@ export function TournamentApp({ mode, practice = false }) {
             </li>)}
           </ol>
           {signedIn && !!state.roster.length && !state.photoScope && <p className="message">Abre Fotografías y habilita esta nómina para generar usuarios.</p>}
-          {signedIn && state.photoScope && <AccountsPanel key={state.photoScope} state={state}/>}
+          {signedIn && state.preparation && <PreparationPanel key={state.photoScope ?? "empty"} state={state} practice={practice} busy={busy}
+            refresh={()=>perform(async()=>update(await request(privateUrl)))} execute={execute} onAccountsChange={onAccountsChange}/>}
+          {signedIn && state.roster.length>0 && <NameCorrections state={state} execute={execute} busy={busy}/>}
+          {signedIn && state.photoScope && <AccountsPanel key={state.photoScope} state={state} onAccountsChange={onAccountsChange}/>}
           {!live && !!state.roster.length && <PhotosPanel demo={demo} state={state} onPhotos={setPhotos} refreshDraw={async()=>update(await request(privateUrl))} />}
           <DemoPhotos.Provider value={demo ? photos : null}>
+          {batch && <QuickDrawShow key={batch.key} state={batch.state} start={batch.start} mode={drawMode} onFinish={finishBatch}/>}
           <div className={live ? "workspace public-workspace" : "workspace"}>
             <div className="board">
               <div className="board-meter">
                 <BoardHeading total={TOTAL} assigned={state.picks.length} />
                 <div className="progress" aria-hidden><i style={{ width: `${state.picks.length / TOTAL * 100}%` }} /></div>
               </div>
+              {signedIn && <CopyTeams state={state} practice={practice}/>}
               <DrawReveal state={state} event={reveal} drawing={drawing} busy={busy} live={live}
-                openPack={!live && stage === "players" ? () => execute({ type: "pick" }) : undefined} />
+                openPack={!live && (demo || practice || state.confirmed) && stage === "players" ? () => execute({ type: "pick" }) : undefined} />
+              {!live && (demo || practice || state.confirmed) && stage === "players" &&
+                <QuickDrawButtons assigned={state.picks.length} mode={drawMode} busy={busy} execute={execute}/>}
               <TeamsBoard state={state} reveal={drawing ? null : reveal} />
             </div>
             {!live && <DrawControls practice={practice} state={state} stage={stage} demo={demo} busy={busy} reviewRoster={reviewRoster} cancelReview={()=>setReviewRoster(null)} execute={execute} upload={upload} reset={() => {

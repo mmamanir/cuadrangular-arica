@@ -1,0 +1,27 @@
+.admin-panel {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:22px 0}
+.admin-panel>header,.admin-panel h2,.admin-actions>div,.admin-times,.admin-times label {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.admin-panel>header {justify-content:space-between}
+.admin-panel h2 {font-size:20px}
+.admin-draws {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.admin-box {background:var(--surface);padding:18px;border:1px solid var(--border);border-radius:12px;overflow-wrap:anywhere}
+.admin-box p {color:var(--muted);line-height:1.5;margin:7px 0 14px}
+.admin-box h3 {color:var(--cyan);margin-bottom:7px;font-size:14px}
+.admin-draws section:first-child h3 {color:var(--accent)}
+.admin-draws strong {font:700 28px/1 var(--heading)}
+.admin-actions button:last-child {border-color:#884359;color:#ffb7c5;background:#381d2c}
+.admin-panel summary {cursor:pointer;font-weight:700}
+.admin-table {overflow:auto;max-height:55dvh;margin-top:12px}
+.admin-table table {width:100%;border-collapse:collapse;text-align:left}
+.admin-table th,.admin-table td {padding:10px;border-bottom:1px solid var(--border)}
+.admin-table th {position:sticky;top:0;background:var(--panel)}
+.admin-panel .photo-panel,.admin-panel .calendar {margin:0}
+.admin-times {margin-top:12px;align-items:flex-end}
+.admin-times label {flex-direction:column;align-items:start;flex:1;gap:4px}
+.admin-times input {color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:9px;width:100%;min-width:120px}
+.draw-context {flex-wrap:wrap}
+@media(max-width:620px){
+  .admin-draws {grid-template-columns:1fr}
+  .admin-box {padding:14px}
+  .admin-actions button,.admin-times button {width:100%}
+  .admin-panel h2 {font-size:18px}
+}

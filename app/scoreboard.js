@@ -63,7 +63,8 @@ export function TeamsBoard({ state, reveal }) {
   </div>;
 }
 
-export const MATCH_LABELS = ["Semifinal 1", "Semifinal 2", "Tercer lugar", "Final"];
+import { MATCH_LABELS } from "../lib/organizer-summary";
+export { MATCH_LABELS };
 
 export function MatchBoard({ state }) {
   return <section className="calendar" aria-labelledby="calendar-title">
