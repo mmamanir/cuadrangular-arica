@@ -10,7 +10,7 @@ import { DemoPhotos } from "./player-card";
 import Link from "next/link";
 import { ArrowDownToLine, Check, Radio, Share2, ShieldCheck, Sparkles } from "lucide-react";
 import { DEMO_ROSTER } from "../lib/demo-roster";
-import { TOTAL, applyCommand, eligibleForSlot, emptyDraw, makeDraw, stageOf } from "../lib/tournament";
+import { TOTAL, SLOTS, applyCommand, drawPresentation, eligibleForSlot, emptyDraw, makeDraw, stageOf } from "../lib/tournament";
 import { DrawControls, STEPS } from "./draw-controls";
 import { CARD_READ_MS, DrawReveal, getReveal } from "./draw-reveal";
 import { BoardHeading, Brand, MatchBoard, TeamsBoard } from "./scoreboard";
@@ -103,15 +103,20 @@ export function TournamentApp({ mode, practice = false }) {
   const [connected, setConnected] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [reveal, setReveal] = useState(null);
+  const [wheelFinished, setWheelFinished] = useState(null);
   const [batch, setBatch] = useState(null);
   const finishBatch = useCallback(() => setBatch(null), []);
   const drawMode = demo ? "Demo" : practice ? "Ensayo" : "Sorteo oficial";
   const inFlight = useRef(false);
   const nextRevealKey = useRef(0);
   const stage = stageOf(state);
+  const presentation=drawPresentation(state.presentation);
+  const wheelRevealing=presentation==="wheel" && reveal?.type==="player" &&
+    drawPresentation(reveal.player.presentation)==="wheel" && wheelFinished!==reveal.key;
+  const visibleState=wheelRevealing ? {...state,picks:state.picks.slice(0,-1)} : state;
   const stepIndex = STEPS.findIndex((step) => step.id === stage);
   function celebrate(previous, next) {
-    if (previous.presentation !== next.presentation && previous.picks.length === next.picks.length) setReveal(null);
+    if (drawPresentation(previous.presentation) !== drawPresentation(next.presentation) && previous.picks.length === next.picks.length) setReveal(null);
     if (next.batchStart != null && next.picks.length > previous.picks.length && previous.picks.length <= next.batchStart) {
       setReveal(null);
       setBatch({ start: next.batchStart, state: next, key: ++nextRevealKey.current });
@@ -165,7 +170,14 @@ export function TournamentApp({ mode, practice = false }) {
         return;
       }
       // Use the roster as it stood at this pick so the pitch never shows future teammates.
-      publish({ ...previous, presentation:target.picks[count].presentation ?? "packs", rosterCount: target.rosterCount, picks: target.picks.slice(0, count + 1) });
+      const nextPlayer=target.picks[count];
+      const nextSlot=SLOTS[count+1];
+      const samePot=nextSlot && nextSlot.position===nextPlayer.position && nextSlot.pot===nextPlayer.pot;
+      const pool=count+1===target.picks.length ? target.wheelPool
+        : target.picks[count+1].wheelPool ??
+          (samePot ? nextPlayer.wheelPool?.filter(player=>player.id!==nextPlayer.id) : []);
+      publish({ ...previous, presentation:drawPresentation(nextPlayer.presentation), wheelPool:pool,
+        rosterCount: target.rosterCount, picks: target.picks.slice(0, count + 1) });
       playbackTimer = window.setTimeout(advanceLive, CARD_READ_MS + 1300);
     }
 
@@ -254,7 +266,7 @@ export function TournamentApp({ mode, practice = false }) {
   }
 
   function execute(command) {
-    const spin = command.type === "pick" && state.presentation !== "drum" && command.id == null
+    const spin = command.type === "pick" && presentation !== "wheel" && command.id == null
       && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     async function waitForDraw() {
       if (spin) await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -420,23 +432,23 @@ export function TournamentApp({ mode, practice = false }) {
           <div className={live ? "workspace public-workspace" : "workspace"}>
             <div className="board">
               <div className="board-meter">
-                <BoardHeading total={TOTAL} assigned={state.picks.length} />
-                <div className="progress" aria-hidden><i style={{ width: `${state.picks.length / TOTAL * 100}%` }} /></div>
+                <BoardHeading total={TOTAL} assigned={visibleState.picks.length} />
+                <div className="progress" aria-hidden><i style={{ width: `${visibleState.picks.length / TOTAL * 100}%` }} /></div>
               </div>
-              {signedIn && <CopyTeams state={state} practice={practice}/>}
+              {signedIn && <CopyTeams state={visibleState} practice={practice}/>}
               {!live && (demo || practice || state.confirmed) && stage === "players" && <div className="draw-presentation" role="group" aria-label="Presentación del sorteo">
-                {[["packs","Sobres"],["drum","Tómbola"]].map(([mode,label])=><button key={mode}
-                  className={(state.presentation ?? "packs")===mode ? "primary":"secondary"}
-                  aria-pressed={(state.presentation ?? "packs")===mode} disabled={busy || !!batch}
-                  onClick={()=>{if ((state.presentation ?? "packs")!==mode) execute({type:"presentation",mode})}}>{label}</button>)}
+                {[["packs","Sobres"],["wheel","Ruleta"]].map(([mode,label])=><button key={mode}
+                  className={presentation===mode ? "primary":"secondary"}
+                  aria-pressed={presentation===mode} disabled={busy || !!batch || wheelRevealing}
+                  onClick={()=>{if (presentation!==mode) execute({type:"presentation",mode})}}>{label}</button>)}
               </div>}
-              <DrawReveal state={state} event={reveal} drawing={drawing} busy={busy} live={live}
+              <DrawReveal state={state} event={reveal} drawing={drawing} busy={busy} live={live} onWheelFinish={setWheelFinished}
                 openPack={!live && (demo || practice || state.confirmed) && stage === "players" ? () => execute({ type: "pick" }) : undefined} />
-              {!live && state.presentation!=="drum" && (demo || practice || state.confirmed) && stage === "players" &&
+              {!live && presentation!=="wheel" && (demo || practice || state.confirmed) && stage === "players" &&
                 <QuickDrawButtons assigned={state.picks.length} mode={drawMode} busy={busy} execute={execute}/>}
-              <TeamsBoard state={state} reveal={drawing ? null : reveal} />
+              <TeamsBoard state={visibleState} reveal={drawing || wheelRevealing ? null : reveal} />
             </div>
-            {!live && <DrawControls practice={practice} state={state} stage={stage} demo={demo} busy={busy} reviewRoster={reviewRoster} cancelReview={()=>setReviewRoster(null)} execute={execute} upload={upload} reset={() => {
+            {!live && <DrawControls practice={practice} state={state} stage={stage} demo={demo} busy={busy || wheelRevealing} reviewRoster={reviewRoster} cancelReview={()=>setReviewRoster(null)} execute={execute} upload={upload} reset={() => {
               if (window.confirm("¿Reiniciar el ensayo desde el primer jugador?")) {
                 setError("");
                 setNotice("");

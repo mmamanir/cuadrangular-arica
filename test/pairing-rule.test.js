@@ -6,7 +6,7 @@ import { DEMO_ROSTER } from "../lib/demo-roster.js";
 import { executeDraw,selectDraw } from "../lib/environments.js";
 import { pairSettings } from "../lib/pairing-rule.js";
 
-test("turbo de demo aislado, con tómbola, sobres y tandas",()=>{
+test("turbo de demo aislado, con ruleta, sobres y tandas",()=>{
   const ids=pairSettings(makeDraw(DEMO_ROSTER)).suggested;
   assert.ok(ids.every(Number.isInteger));
   const config={type:"configureDemoPair",players:ids};
@@ -19,7 +19,7 @@ test("turbo de demo aislado, con tómbola, sobres y tandas",()=>{
   assert.equal(selectDraw(official,false).demoPair,undefined);
   for(const index of [n=>n-1,()=>0]) {
     const picked=[];
-    for(const [presentation,command] of [["drum",{type:"pick"}],["packs",{type:"pickBatch",count:10}],["packs",{type:"pickBatch",count:"all"}]]) {
+    for(const [presentation,command] of [["wheel",{type:"pick"}],["packs",{type:"pickBatch",count:10}],["packs",{type:"pickBatch",count:"all"}]]) {
       picked.push(...demoDrawIds({picked,presentation,command},state.demoPair,index));
     }
     assert.equal(new Set(picked).size,44);

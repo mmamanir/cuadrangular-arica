@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { TeamPitch } from "./scoreboard";
 import { PackageOpen, Shirt, Swords, Trophy } from "lucide-react";
-import { COLORS, SLOTS, positionLabel, teamName } from "../lib/tournament";
+import { COLORS, SLOTS, drawPresentation, positionLabel, teamName } from "../lib/tournament";
 import { PlayerCard, SealedPack } from "./player-card";
+import { WheelStage } from "./wheel-draw";
 import "./pack.css";
-import "./drum.css";
 
 export function getReveal(previous, next) {
   const latest = next.picks.at(-1);
@@ -94,38 +94,9 @@ function PackStage({ state, event, drawing, busy, openPack, live }) {
   </section>;
 }
 
-function DrumStage({state,event,busy,draw}) {
-  const [finished,setFinished]=useState(null);
-  const key=event?.type==="player" ? event.key : null;
-  const spinning=key!==null && finished!==key;
-  useEffect(()=>{
-    if (key===null) return;
-    const duration=window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1150;
-    const timer=setTimeout(()=>setFinished(key),duration);
-    return ()=>clearTimeout(timer);
-  },[key]);
-  const latest=state.picks.at(-1);
-  const slot=spinning ? latest : SLOTS[state.picks.length];
-  const count=slot ? 5-slot.team : 0;
-  return <section className="drum-stage" aria-label="Tómbola del sorteo">
-    <header><strong>Tómbola</strong><span>{state.picks.length} / {SLOTS.length}</span></header>
-    <div className="drum-machine" aria-hidden="true">
-      <div className={"drum-cage"+(spinning ? " turning":"")} key={key ?? "idle"}>
-        <div className="drum-bars"/>
-        {Array.from({length:count},(_,i)=><i key={i} className={"drum-ball ball-"+i}/>)}
-      </div>
-    </div>
-    <div className="drum-caption" role="status" aria-live="polite">
-      {spinning ? <strong>Girando…</strong> : latest ? <><strong>{latest.name}</strong><span>{positionLabel(latest.position)} · {teamName(state,latest.team)}</span></> : <strong>Listo para girar</strong>}
-    </div>
-    {slot && <p>{spinning ? "En juego" : "Próximo giro"} · {positionLabel(slot.position)} · Bombo {slot.pot} · {teamName(state,slot.team)}</p>}
-    {draw && <button className="primary" disabled={busy || spinning} onClick={draw}>Girar tómbola · 1 jugador</button>}
-  </section>;
-}
-
-export function DrawReveal({ state, event, drawing, busy, openPack, live }) {
+export function DrawReveal({ state, event, drawing, busy, openPack, live, onWheelFinish }) {
   if (!event || event.type === "player" || drawing || openPack) {
-    if (state.presentation==="drum") return <DrumStage state={state} event={event} busy={busy} draw={openPack}/>;
+    if (drawPresentation(state.presentation)==="wheel") return <WheelStage state={state} event={event} busy={busy} draw={openPack} onFinish={onWheelFinish}/>;
     return <PackStage state={state} event={event} drawing={drawing} busy={busy} openPack={openPack} live={live} />;
   }
   const kit = event?.type === "kit" ? COLORS.find(({ id }) => id === event.color) : null;

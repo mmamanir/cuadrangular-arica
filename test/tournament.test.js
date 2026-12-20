@@ -6,7 +6,7 @@ import { readRoster } from "../lib/workbook.js";
 import { cardFor, rollCardStats } from "../lib/player-card.js";
 import {
   applyCommand, eligibleForSlot, fixtureTeams, makeDraw, publicDraw, SLOTS,
-  stageOf, TEAM_IDS,
+  stageOf, TEAM_IDS, wheelPool,
 } from "../lib/tournament.js";
 
 const first = () => 0;
@@ -58,17 +58,35 @@ test("public and private views reconstruct the same cosmetic card, including old
   }
 });
 
-test("la tómbola admite solo giros individuales y cambiar a sobres conserva el reparto",()=>{
+test("la ruleta muestra los jugadores del bombo y admite solo giros individuales",()=>{
   const initial=makeDraw(DEMO_ROSTER);
-  const drum=execute(initial,{type:"presentation",mode:"drum"});
-  assert.equal(drum.history.length,initial.history.length);
-  for (const count of [10,"all"]) assert.throws(()=>execute(drum,{type:"pickBatch",count}),/un jugador por giro/);
-  const one=execute(drum,{type:"pick"});
-  assert.equal(publicDraw(one).picks[0].presentation,"drum");
+  const wheel=execute(initial,{type:"presentation",mode:"wheel"});
+  assert.equal(wheel.history.length,initial.history.length);
+  for (const count of [10,"all"]) assert.throws(()=>execute(wheel,{type:"pickBatch",count}),/un jugador por giro/);
+  assert.equal(publicDraw(wheel).wheelPool.length,4);
+  assert.deepEqual(publicDraw(wheel).wheelPool,wheelPool(wheel));
+  const one=execute(wheel,{type:"pick"});
+  const visible=publicDraw(one);
+  assert.equal(visible.picks[0].presentation,"wheel");
+  assert.deepEqual(visible.picks[0].wheelPool,wheelPool(wheel));
+  assert.equal(visible.wheelPool.length,3);
+  assert.ok(!visible.wheelPool.some(player=>player.id===one.picks[0].id));
+  assert.equal(one.picks[0].id,execute(initial,{type:"pick"}).picks[0].id);
   const packs=execute(one,{type:"presentation",mode:"packs"});
   const batch=execute(packs,{type:"pickBatch",count:10});
   assert.deepEqual(batch.picks[0],one.picks[0]);
   assert.equal(batch.picks.length,11);
+  let complete=one;
+  while(complete.picks.length<SLOTS.length) {
+    const slot=SLOTS[complete.picks.length];
+    const pool=wheelPool(complete);
+    assert.equal(pool.length,5-slot.team);
+    assert.ok(pool.every(({id})=>complete.roster.some(p=>p.id===id && p.pot===slot.pot && p.position===slot.position)));
+    complete=execute(complete,{type:"pick"});
+  }
+  assert.equal(publicDraw(complete).wheelPool.length,0);
+  assert.equal(publicDraw({...initial,presentation:"drum"}).presentation,"wheel");
+  assert.throws(()=>execute({...initial,presentation:"drum"},{type:"pickBatch",count:10}),/un jugador por giro/);
 });
 
 test("the downloadable Excel is the same roster as the demo", async () => {

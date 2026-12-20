@@ -1,0 +1,116 @@
+.draw-presentation {
+  display:flex;
+  gap:8px;
+  margin:0 0 12px;
+}
+.draw-presentation button {flex:1;min-height:44px}
+
+.wheel-stage.reveal {
+  display:grid;
+  justify-items:center;
+  gap:14px;
+  padding:clamp(14px,3vw,24px);
+  background:radial-gradient(ellipse at 50% 40%,#253b51,#101d30 75%);
+  border:1px solid #415775;
+  border-radius:14px;
+  text-align:center;
+  overflow:hidden;
+}
+.wheel-stage header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  width:100%;
+  font-size:14px;
+  color:#d8e6f5;
+}
+.wheel-stage header span,.wheel-target span,.wheel-caption span {color:#a9c0d3;font-size:13px}
+.wheel-target {display:grid;gap:4px}
+.wheel-target strong {font-size:clamp(18px,3vw,25px);color:var(--accent)}
+.name-wheel {
+  position:relative;
+  width:min(100%,360px);
+  aspect-ratio:1;
+  isolation:isolate;
+  margin:10px 0 0;
+  container-type:inline-size;
+}
+.wheel-disc {
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  border:7px solid #a8bbd0;
+  box-shadow:0 0 0 3px #17283b,0 9px 24px #050c1688,inset 0 0 0 3px #fff2;
+  overflow:hidden;
+}
+.wheel-pointer {
+  position:absolute;
+  z-index:3;
+  top:-7px;
+  left:50%;
+  width:32px;
+  height:40px;
+  transform:translateX(-50%);
+  clip-path:polygon(0 0,100% 0,50% 100%);
+  background:linear-gradient(110deg,#fff4b1,#ffc655 65%,#e1a536);
+  filter:drop-shadow(0 2px 3px #0009);
+}
+.wheel-name {
+  position:absolute;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  overflow:hidden;
+  width:36%;
+  max-height:4.2em;
+  transform:translate(-50%,-50%);
+  color:white;
+  font-size:clamp(12px,4.5cqi,17px);
+  font-weight:800;
+  line-height:1.13;
+  text-shadow:0 1px 2px #0009;
+  overflow-wrap:anywhere;
+}
+.wheel-name.wheel-winner {
+  color:#fff7b5;
+  text-shadow:0 0 8px #ffe07c90,0 1px 3px #000a;
+}
+.wheel-hub {
+  position:absolute;
+  z-index:2;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  display:grid;
+  place-items:center;
+  width:17%;
+  aspect-ratio:1;
+  font-size:clamp(19px,8cqi,32px);
+  background:#102033;
+  border:2px solid #b7c8da;
+  border-radius:50%;
+  box-shadow:0 3px 8px #0007;
+}
+.wheel-turning {animation:wheel-spin var(--spin-duration) cubic-bezier(.12,.75,.12,1) both}
+.wheel-turning .wheel-name {animation:keep-names-upright var(--spin-duration) cubic-bezier(.12,.75,.12,1) both}
+.wheel-caption {display:grid;gap:3px;min-height:62px;align-content:center;max-width:100%}
+.wheel-caption small {font-size:12px;color:#b5c9dc}
+.wheel-caption strong {font-size:clamp(20px,4vw,29px);line-height:1.13;overflow-wrap:anywhere}
+.wheel-button {width:min(100%,360px);min-height:46px}
+
+@keyframes wheel-spin {
+  from {transform:rotate(0deg)}
+  to {transform:rotate(var(--stop))}
+}
+@keyframes keep-names-upright {
+  from {transform:translate(-50%,-50%) rotate(0deg)}
+  to {transform:translate(-50%,-50%) rotate(calc(-1 * var(--stop)))}
+}
+@media(max-width:760px) {
+  .workspace:not(.public-workspace) .draw-presentation {order:0;margin:0}
+  .workspace:not(.public-workspace) .wheel-stage.reveal {order:1}
+  .workspace:not(.public-workspace):has(.wheel-stage) .control-panel {order:2}
+  .workspace:not(.public-workspace):has(.wheel-stage) .board-meter {order:3}
+  .workspace:not(.public-workspace):has(.wheel-stage) .team-grid {order:4}
+}
