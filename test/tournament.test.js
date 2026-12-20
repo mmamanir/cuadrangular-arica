@@ -66,10 +66,9 @@ test("the downloadable Excel is the same roster as the demo", async () => {
 
 test("every team receives exactly one player from every position and pot", () => {
   let state = makeDraw(DEMO_ROSTER);
-  assert.throws(() => execute(state, { type: "pick", id: eligibleForSlot(state)[0].id + 20 }), /no está disponible/);
-  const physicalPick = eligibleForSlot(state)[0].id;
-  state = execute(state, { type: "pick", id: physicalPick });
-  assert.equal(state.picks[0].id, physicalPick);
+  assert.throws(() => execute(state, { type: "pick", id: eligibleForSlot(state)[0].id }), /aleatoria/);
+  assert.throws(() => execute(state, { type: "swapPlayers", first:1, second:2 }), /Completa el reparto/);
+  state = execute(state, { type: "pick" });
   assert.equal(execute(state, { type: "undo" }).picks.length, 0);
   for (const slot of SLOTS.slice(1)) {
     state = execute(state, { type: "pick" });
@@ -78,6 +77,11 @@ test("every team receives exactly one player from every position and pot", () =>
   }
   assert.equal(new Set(state.picks.map(({ id }) => id)).size, 44);
   TEAM_IDS.forEach((team) => assert.equal(state.picks.filter((pick) => pick.team === team).length, 11));
+  const [first,second] = state.picks;
+  const swapped = execute(state,{type:"swapPlayers",first:first.id,second:second.id});
+  assert.equal(swapped.picks[0].team,second.team);
+  assert.equal(swapped.picks[1].team,first.team);
+  assert.throws(()=>execute(state,{type:"swapPlayers",first:first.id,second:state.picks.at(-1).id}),/posición y bombo/);
   const visible = publicDraw(state);
   assert.equal(visible.picks.length, 44);
   assert.ok(visible.picks.every((pick) => !Object.hasOwn(pick, "level")));

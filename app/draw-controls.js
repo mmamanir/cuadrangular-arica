@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CalendarDays, Dice5, FileSpreadsheet, GitMerge, RotateCcw, Shirt, Trophy, UsersRound } from "lucide-react";
 import {
-  SLOTS, TEAM_IDS, availableColors, eligibleForSlot, fixtureTeams,
+  SLOTS, TEAM_IDS, TOTAL, availableColors, fixtureTeams,
   positionLabel, teamName,
 } from "../lib/tournament";
 import { MATCH_LABELS } from "./scoreboard";
@@ -15,25 +15,39 @@ export const STEPS = [
   { id: "results", label: "Resultados", icon: Trophy },
 ];
 
-function PickControl({ state, execute, busy }) {
-  const options = eligibleForSlot(state);
+function PickControl({ state }) {
   const slot = SLOTS[state.picks.length];
-  return <div className="control-body">
-    <div className="current"><span>Próxima asignación</span>
-      <strong>{teamName(state, slot.team)}</strong>
-      <small>{positionLabel(slot.position)} · Bombo {slot.pot} · {options.length} disponibles</small></div>
-    <form key={state.picks.length} onSubmit={(event) => {
+  return <div className="control-body"><div className="current">
+    <span>Próxima asignación</span><strong>{teamName(state, slot.team)}</strong>
+    <small>{positionLabel(slot.position)} · Bombo {slot.pot}</small>
+  </div></div>;
+}
+
+function ChangeTeams({ state, execute, busy }) {
+  const [firstId,setFirstId] = useState("");
+  const first = state.picks.find(player => String(player.id) === firstId);
+  const partners = first ? state.picks.filter(player => player.team !== first.team &&
+    player.position === first.position && player.pot === first.pot) : [];
+  function option(player) {
+    return <option key={player.id} value={player.id}>{player.name} · {teamName(state,player.team)}</option>;
+  }
+  return <details className="control-body"><summary>Intercambiar jugadores de equipo</summary>
+    <form onSubmit={event=>{
       event.preventDefault();
-      execute({ type: "pick", id: Number(new FormData(event.currentTarget).get("player")) });
+      const second = partners.find(player => String(player.id) === new FormData(event.currentTarget).get("second"));
+      if (second && window.confirm(`¿Intercambiar de equipo a ${first.name} y ${second.name}?`)) {
+        execute({type:"swapPlayers",first:first.id,second:second.id});
+      }
     }}>
-      <label htmlFor="physical-player">Registrar un sorteo físico</label>
-      <select id="physical-player" name="player" defaultValue="" required>
-        <option value="" disabled>Selecciona el nombre</option>
-        {options.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
-      </select>
-      <button type="submit" className="secondary" disabled={busy}>Confirmar jugador</button>
+      <label>Jugador<select required value={firstId} onChange={event=>setFirstId(event.target.value)}>
+        <option value="">Selecciona un jugador</option>{state.picks.map(option)}
+      </select></label>
+      <label>Jugador de la misma posición y bombo<select required key={firstId} name="second" defaultValue="" disabled={!first}>
+        <option value="">Selecciona el intercambio</option>{partners.map(option)}
+      </select></label>
+      <button className="secondary" disabled={busy || !first}>Confirmar intercambio</button>
     </form>
-  </div>;
+  </details>;
 }
 
 function ColorControl({ state, execute, busy }) {
@@ -177,12 +191,13 @@ export function DrawControls({ reviewRoster, cancelReview, practice, state, stag
       <button className="primary" disabled={busy} onClick={()=>{if(confirm("¿Confirmar estos jugadores, posiciones y niveles para el sorteo oficial?"))execute({type:"confirm"})}}>Confirmar nómina oficial</button>
     </div> : state.done ? <p>El torneo está cerrado.{!demo && !practice && !state.isAdmin && " Solo el administrador puede reabrirlo."}</p> : <>
       {stage === "roster" && <RosterControl reviewRoster={reviewRoster} cancelReview={cancelReview} busy={busy} upload={upload} />}
-      {stage === "players" && <PickControl state={state} execute={execute} busy={busy} />}
+      {stage === "players" && <PickControl state={state} />}
       {stage === "colors" && <ColorControl key={Object.keys(state.colors).length} state={state} execute={execute} busy={busy} />}
       {stage === "pairings" && <PairingControl state={state} execute={execute} busy={busy} />}
       {stage === "schedule" && <ScheduleControl state={state} execute={execute} busy={busy} demo={demo} />}
       {stage === "results" && <ScoreControl key={state.matches.filter(Boolean).length} state={state} execute={execute} busy={busy} />}
     </>}
+    {!demo && !state.done && state.picks.length===TOTAL && <ChangeTeams state={state} execute={execute} busy={busy}/>}
     <div className="panel-footer">
       {(demo || practice || state.isAdmin) && <button className="text-button" disabled={busy || (!demo && !state.picks.length) || !(typeof state.history === "number" ? state.history : state.history.length)} onClick={() => {
         if (demo || practice || confirm("¿Deshacer la última acción del sorteo oficial?")) execute({type:"undo"});

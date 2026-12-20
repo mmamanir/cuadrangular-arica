@@ -6,6 +6,7 @@ import { AdministratorRequired, environment, executeDraw, selectDraw } from "../
 import { directoryFor, matchRoster } from "../../../lib/player-registry.js";
 import { closeSessions, listAccounts } from "../../../lib/accounts.js";
 import { DrawError, publicDraw } from "../../../lib/tournament.js";
+import { pairSettings } from "../../../lib/pairing-rule.js";
 import { readRoster } from "../../../lib/workbook.js";
 
 export const dynamic = "force-dynamic";
@@ -47,7 +48,7 @@ function practiceMode(request) {
   return value === "practice";
 }
 
-async function organizerView(state,practice,session) {
+async function organizerView(state,practice,session,stored,dashboard) {
   const [accounts,portraits]=state.photoScope ? await Promise.all([
     listAccounts(state.photoScope),photos(state.photoScope)
   ]) : [[],[]];
@@ -56,7 +57,9 @@ async function organizerView(state,practice,session) {
     accounts:accounts.filter(row=>active.has(row.player)).map(({player,accessed})=>({player,accessed:Boolean(accessed)})),
     portraits:portraits.filter(row=>active.has(row.player)).map(row=>row.player)
   };
-  return withPhotos({...state,history:state.history.length,isAdmin:privileges(session).admin,preparation},state.photoScope,practice,portraits);
+  const pair=environment(stored,practice).pair;
+  const settings=dashboard ? {pairSettings:pairSettings(state,pair)} : {};
+  return withPhotos({...state,...settings,history:state.history.length,isAdmin:privileges(session).admin,preparation},state.photoScope,practice,portraits);
 }
 
 export async function GET(request) {
@@ -71,7 +74,7 @@ export async function GET(request) {
     const { state:stored, revision } = await loadTournament();
     const practice = practiceMode(request);
     const state = selectDraw(stored,practice);
-    const view=privateView ? await organizerView(state,practice,session) : await withPhotos(publicDraw(state),state.photoScope,practice);
+    const view=privateView ? await organizerView(state,practice,session,stored,dashboard) : await withPhotos(publicDraw(state),state.photoScope,practice);
     if (dashboard) view.practiceSummary = practiceSummary(stored);
     return json({revision,state:view});
   } catch (error) {
@@ -138,7 +141,7 @@ export async function POST(request) {
       return json({ error: "El sorteo cambió. Se actualizó el tablero. Intenta de nuevo." }, 409);
     }
     if (command.type==="delete" && selected.photoScope) await Promise.all([revokeInvitations(selected.photoScope),closeSessions(selected.photoScope)]);
-    const view = await organizerView(selectDraw(next,practice),practice,session);
+    const view = await organizerView(selectDraw(next,practice),practice,session,next,dashboard);
     if (dashboard) view.practiceSummary = practiceSummary(next);
     return json({revision:revision+1,summary,state:view});
   } catch (error) {

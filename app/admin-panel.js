@@ -41,6 +41,31 @@ function OfficialActions({state,busy,execute}) {
   </section>;
 }
 
+function PairControl({state,busy,execute}) {
+  const {active,suggested,references}=state.pairSettings;
+  const selected=active ?? suggested;
+  const missing=references.filter((_,index)=>!suggested[index]);
+  return <section className="admin-box">
+    <h3>Turbo del sorteo oficial</h3>
+    {active ? <>
+      <p>{active.map(id=>state.roster.find(player=>player.id===id)?.name).join(" y ")} · Mismo equipo</p>
+      <button className="secondary" disabled={busy} onClick={()=>execute({type:"configurePair",players:null})}>Desactivar turbo</button>
+    </> : <form className="control-body" key={JSON.stringify([state.photoScope,selected])} onSubmit={event=>{
+      event.preventDefault();
+      execute({type:"configurePair",players:new FormData(event.currentTarget).getAll("player").map(Number)});
+    }}>
+      {!!missing.length && <p>Revisa la selección. Falta una coincidencia única para {missing.join(" y ")}.</p>}
+      {references.map((name,index)=><label key={name}>Ficha de {name}
+        <select required name="player" defaultValue={selected[index] ?? ""}>
+          <option value="">Selecciona un jugador</option>
+          {state.roster.map(player=><option key={player.id} value={player.id}>{player.name} · {positionLabel(player.position)} · Bombo {player.pot} · #{player.id}</option>)}
+        </select>
+      </label>)}
+      <button className="primary" disabled={busy}>Activar turbo</button>
+    </form>}
+  </section>;
+}
+
 function EditTimes({state,busy,execute}) {
   return <form key={state.times.join()} className="admin-times" onSubmit={e=>{
     e.preventDefault();
@@ -78,6 +103,7 @@ export function AdminPanel({state,busy,execute,refresh,children}) {
     </div>
     <OfficialActions state={state} busy={busy} execute={execute}/>
     {!!state.roster.length && <>
+      <PairControl state={state} busy={busy} execute={execute}/>
       <details className="admin-box">
         <summary>Nómina oficial ({state.roster.length})</summary>
         <div className="admin-table"><table>
