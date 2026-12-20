@@ -13,6 +13,7 @@ import { DEMO_ROSTER } from "../lib/demo-roster";
 import { TOTAL, SLOTS, applyCommand, drawPresentation, eligibleForSlot, emptyDraw, makeDraw, stageOf } from "../lib/tournament";
 import { DrawControls, STEPS } from "./draw-controls";
 import { CARD_READ_MS, DrawReveal, getReveal } from "./draw-reveal";
+import { WHEEL_PLAYBACK_MS } from "./wheel-draw";
 import { BoardHeading, Brand, MatchBoard, TeamsBoard } from "./scoreboard";
 import { QuickDrawButtons, QuickDrawShow } from "./quick-draw";
 import { AdminPanel } from "./admin-panel";
@@ -178,7 +179,8 @@ export function TournamentApp({ mode, practice = false }) {
           (samePot ? nextPlayer.wheelPool?.filter(player=>player.id!==nextPlayer.id) : []);
       publish({ ...previous, presentation:drawPresentation(nextPlayer.presentation), wheelPool:pool,
         rosterCount: target.rosterCount, picks: target.picks.slice(0, count + 1) });
-      playbackTimer = window.setTimeout(advanceLive, CARD_READ_MS + 1300);
+      const duration = drawPresentation(nextPlayer.presentation) === "wheel" ? WHEEL_PLAYBACK_MS : CARD_READ_MS + 1300;
+      playbackTimer = window.setTimeout(advanceLive, duration);
     }
 
     function receiveLive(snapshot) {
