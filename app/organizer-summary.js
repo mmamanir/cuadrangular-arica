@@ -29,16 +29,17 @@ export function PreparationPanel({state,practice,busy,refresh,onAccountsChange})
     try {await action()} catch(e) {setError(e.message)} finally {setWorking(false)}
   }
   return <section className="photo-panel preparation" aria-label="Pendientes del sorteo">
-    <div className="prep-heading"><h2><ClipboardList size={20}/> Pendientes</h2>
-      <small>Nómina · {rosterStatus}</small><button className="primary" disabled={disabled} onClick={()=>run(async()=>{
+    <div className="prep-heading"><div><h2><ClipboardList size={20}/> Pendientes</h2>
+      <small>Nómina · {rosterStatus}</small></div><button className="primary" disabled={disabled} onClick={()=>run(async()=>{
         setRefreshing(true);
         try {await refresh()} finally {setRefreshing(false)}
-      })}><RefreshCw size={18}/>{refreshing?"Actualizando…":"Actualizar todo"}</button></div>
-    <p>Trae los últimos cambios de la nómina, usuarios, fotos, equipos y partidos. No necesitas recargar la página.</p>
+      })}><RefreshCw className={refreshing?"refresh-spin":""} size={18}/>{refreshing?"Actualizando…":"Actualizar todo"}</button></div>
+    <p>Actualiza la nómina, los accesos, las fotos y los resultados.</p>
     <div className="prep-counts">{Object.entries(labels).map(([key,label])=>
       <button type="button" key={key} aria-pressed={selected===key} aria-controls="prep-list" disabled={working}
         onClick={()=>{select(selected===key?null:key);setContact(null);setError("")}}>
-        <strong>{lists[key].length}</strong> {label}
+        <strong>{lists[key].length}</strong> <span>{label}</span>
+        <i aria-hidden="true" style={{width:(100*lists[key].length/(state.roster.length||1))+"%"}}/>
       </button>)}</div>
     {error && <p role="alert">{error}</p>}
     <div id="prep-list">{selected && <>
@@ -55,7 +56,7 @@ export function PreparationPanel({state,practice,busy,refresh,onAccountsChange})
           <a className="primary" target="_blank" rel="noopener noreferrer" href={contact.href}>Abrir WhatsApp</a> :
           <button className="secondary" disabled={disabled} onClick={()=>run(async()=>{
             const url=await playerAccessUrl(state.photoScope,person.id);
-            setContact({id:person.id,href:"https://wa.me/?text="+encodeURIComponent(invitation(person,url))});
+            setContact({id:person.id,href:"https://wa.me/?text="+encodeURIComponent(invitation(person,url,state.event?.title))});
           })}><MessageCircle size={15}/> WhatsApp</button>)}
       </li>)}</ul>
     </>}</div>

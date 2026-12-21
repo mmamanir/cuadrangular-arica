@@ -3,10 +3,39 @@ import PortraitForm from "./portrait-form";
 import { useEffect, useState, useRef } from "react";
 import { Camera } from "lucide-react";
 import { demoKey, demoRows, photoRequest } from "../lib/portrait-client";
-import { positionLabel } from "../lib/tournament";
+import { positionLabel, teamName } from "../lib/tournament";
+import { PlayerCard } from "./player-card";
 import { eventTitle } from "../lib/event";
 
 const searchKey = text => text.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
+
+function CardPreview({state,players,index,select}) {
+  const dialog=useRef(null);
+  const player=players[index];
+  const pick=state.picks.find(p=>p.id===player.id);
+  function move(step) {
+    select(players[(index+step+players.length)%players.length].id);
+  }
+  useEffect(()=>{dialog.current.showModal()},[]);
+  return <dialog className="card-dialog photo-preview" ref={dialog} aria-label="Vista previa de tarjeta"
+    onClose={()=>select(null)} onClick={e=>{if(e.target===dialog.current) dialog.current.close()}}
+    onKeyDown={e=>{
+      if(e.key==="ArrowLeft") move(-1);
+      if(e.key==="ArrowRight") move(1);
+    }}>
+    <div className="card-view">
+      <button aria-label="Cerrar tarjeta" onClick={()=>dialog.current.close()}>✕</button>
+      <PlayerCard key={player.id} player={pick || player} team={pick ? teamName(state,pick.team) : "Por sortear"}/>
+      <strong>{player.name}</strong>
+      <p>{pick ? teamName(state,pick.team) : "Equipo por sortear"} · Nivel {player.level}/10</p>
+      <div className="photo-navigation">
+        <button className="secondary" disabled={players.length===1} onClick={()=>move(-1)}>← Anterior</button>
+        <span aria-live="polite">{index+1} / {players.length}</span>
+        <button className="secondary" disabled={players.length===1} onClick={()=>move(1)}>Siguiente →</button>
+      </div>
+    </div>
+  </dialog>;
+}
 
 export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
   const [rows,setRows] = useState([]);
@@ -16,6 +45,7 @@ export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);
   const [review,setReview] = useState(null);
+  const [preview,setPreview]=useState(null);
   const scope = state.photoScope;
   const [upload,setUpload]=useState(null);
   const dialog=useRef(null);
@@ -69,7 +99,9 @@ export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
   const matches = state.roster.filter(p=>searchKey(p.name).includes(query));
   const ready = matches.filter(hasPhoto).length;
   const visible = matches.filter(p=>photoFilter==="all" || hasPhoto(p)===(photoFilter==="with"));
+  const previewIndex=visible.findIndex(p=>p.id===preview);
   return <section className="photo-panel">
+    {!demo && previewIndex>=0 && <CardPreview state={state} players={visible} index={previewIndex} select={setPreview}/>}
     <dialog className="portrait-dialog" ref={dialog} aria-label="Cargar foto como organizador" onClose={()=>setUpload(null)}>
       {upload && <><button type="button" className="secondary" onClick={()=>setUpload(null)}>Cerrar</button>
         <PortraitForm managed={upload} onSaved={saved}/></>}
@@ -112,13 +144,14 @@ export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
           {demo ? <a className="secondary" href={url} target="_blank" rel="noreferrer">{image?"Cambiar foto":"Subir foto"}</a> : <button className="secondary" disabled={busy} onClick={()=>setUpload({
             player:p.id,name:p.name,position:p.position,scope,version:row?.version,replacing:!!image
           })}>{image?"Cambiar foto":"Subir foto"}</button>}
+          {!demo && <button className="secondary" onClick={()=>setPreview(p.id)}>Ver tarjeta</button>}
           {image ? <button className="secondary" onClick={()=>setReview(review===p.id?null:p.id)}>{review===p.id?"Ocultar foto":"Ver foto"}</button> :
             demo ? null :
             <>{row && !expired && <><button className="secondary" onClick={async()=>{
               try {await navigator.clipboard.writeText(url);setMessage("Enlace copiado para "+p.name);}
               catch {window.prompt("Copia el enlace",url);}
             }}>Copiar</button>
-            <a className="secondary" target="_blank" rel="noreferrer" href={"https://wa.me/?text="+encodeURIComponent("¡Hola, "+p.name+"! Sube tu retrato para "+eventTitle+". Este enlace es personal y dura 7 días. "+url)}>WhatsApp</a></>}
+            <a className="secondary" target="_blank" rel="noreferrer" href={"https://wa.me/?text="+encodeURIComponent("¡Hola, "+p.name+"! Sube tu retrato para "+(state.event?.title || eventTitle)+". Este enlace es personal y dura 7 días. "+url)}>WhatsApp</a></>}
             {(!row || expired) && <button className="secondary" disabled={busy} onClick={()=>change("invite",p.id,row)}>{row?"Renovar":"Crear enlace"}</button>}
             {row && <button className="secondary" disabled={busy} onClick={()=>change("remove",p.id,row)}>Revocar</button>}</>}
           {image && review===p.id && <div className="photo-review"><img src={image} alt={"Retrato de "+p.name}/>

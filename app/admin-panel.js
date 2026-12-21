@@ -36,7 +36,10 @@ function OfficialActions({state,busy,execute}) {
     <p>Reiniciar vuelve al primer jugador con la misma nómina. Eliminar permite cargar una nueva.</p>
     <div>{actions.map(({type,title,Icon,disabled,question}) =>
       <button key={type} disabled={busy || disabled} className="secondary" onClick={()=>{
-        if (window.confirm(question)) execute({type});
+        if (type==="delete" && state.done) {
+          const title=window.prompt("Se eliminará el torneo cerrado. Para confirmar escribe "+state.event.title);
+          if (title===state.event.title) execute({type,title});
+        } else if (window.confirm(question)) execute({type});
       }}><Icon size={16}/>{title}</button>
     )}</div>
   </section>;
@@ -83,19 +86,21 @@ export function AdminPanel({state,busy,execute,refresh,children}) {
         <h3>Sorteo oficial</h3>
         <strong>{phase(state)}</strong>
         <p>{state.roster.length} inscritos · {state.picks.length} de {TOTAL} asignados</p>
+        <progress max={TOTAL} value={state.picks.length} aria-label="Jugadores asignados en el oficial"/>
         <a className="primary" href="/organizador">Abrir y editar oficial</a>
       </section>
       <section className="admin-box">
         <h3>Ensayo</h3>
         <strong>{rehearsal.done ? "Cerrado" : rehearsal.assigned ? "En curso" : rehearsal.players ? "Listo para sortear" : "Sin nómina"}</strong>
         <p>{rehearsal.players} inscritos · {rehearsal.assigned} de {TOTAL} asignados</p>
+        <progress max={TOTAL} value={rehearsal.assigned} aria-label="Jugadores asignados en el ensayo"/>
         <a className="secondary" href="/ensayo">Abrir y editar ensayo</a>
       </section>
     </div>
     <OfficialActions state={state} busy={busy} execute={execute}/>
     {state.demoSettings && <PairControl demo state={state.demoSettings} busy={busy} execute={execute}/>}
     {!!state.roster.length && <>
-      <PairControl state={state} busy={busy} execute={execute}/>
+      {!state.done && <PairControl state={state} busy={busy} execute={execute}/>}
       <details className="admin-box">
         <summary>Nómina oficial ({state.roster.length})</summary>
         <div className="admin-table"><table>

@@ -1,7 +1,16 @@
 .roster-entry {display:grid;gap:12px;min-width:0}
 .roster-entry form,.roster-entry form label {display:grid;gap:8px}
 .roster-entry select,.roster-entry input:not([type=checkbox]) {width:100%;min-height:44px;font-size:16px}
-.position-counts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;list-style:none;padding:0}
+.roster-entry .position-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0}
+.position-counts li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 4px;padding:8px;background:var(--panel);border-radius:7px;font:700 16px/1 var(--heading)}
+.position-counts b{color:var(--cyan);white-space:nowrap}
+.position-counts li span{overflow-wrap:anywhere}
+.position-counts progress{grid-column:1/-1;width:100%;height:4px;accent-color:var(--accent);border-radius:4px;overflow:hidden;background:#33485c;border:0}
+.position-counts progress::-webkit-progress-bar{background:#33485c}
+.position-counts progress::-webkit-progress-value{background:var(--accent)}
+.roster-entry h3{margin:10px 0 0;font:800 24px/1 var(--heading);text-transform:uppercase}
+.roster-entry form{margin-bottom:6px}
+@media(max-width:380px){.position-counts li{font-size:14px;padding:7px}}
 .roster-entry ol {padding:0;list-style:none}
 .roster-entry ol li {border-top:1px solid var(--border);padding:10px 0;overflow-wrap:anywhere}
 .roster-entry small {display:block;margin:4px 0}

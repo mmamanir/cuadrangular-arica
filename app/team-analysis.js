@@ -7,6 +7,7 @@ import { ShareStats } from "./share-stats";
 import "./team-analysis.css";
 
 const lines=["Portería","Defensa","Mediocampo","Ataque"];
+const kitInk={negro:"#cad1dd",rojo:"#ff8791",azul:"#88baff",verde:"#6ce7aa"};
 const palette=["#7ce5ff","#ffcb72","#b5a0ff","#f692c5"];
 const fmt=n=>n==null ? "—" : n.toLocaleString("es-CL",{maximumFractionDigits:1});
 const styleFor=t=>({"--tone":t.tone});
@@ -148,7 +149,7 @@ export function TeamAnalysis({state,view,children,initialStats,practice,demo}) {
   const teams=TEAM_IDS.map((id,i)=>{
     const players=state.picks.filter(p=>p.team===id);
     const color=COLORS.find(c=>c.id===state.colors[id]);
-    const tone=color?.id==="negro" ? "#cad1dd" : color?.hex ?? palette[i];
+    const tone=kitInk[color?.id] ?? color?.hex ?? palette[i];
     return {id,name:teamName(state,id),tone,players,age:summary?.ages[i],...cardSummary(players,POSITIONS)};
   });
   const a=teams[first-1],b=teams[second-1];
@@ -164,9 +165,9 @@ export function TeamAnalysis({state,view,children,initialStats,practice,demo}) {
         <button key={key} aria-pressed={page===key || page==="detail" && key==="stats"} onClick={()=>setPage(key)}><Icon size={16}/>{label}</button>)}
     </div>
     {page==="teams" ? children(open,teams) :
-      <section className="ta-panel">
+      <section key={page} className="ta-panel">
         <div className="ta-header"><small>{summary ? "Reparto completo" : "Provisional"} · {state.picks.length}/{TOTAL}</small>
-          <ShareStats summary={summary} practice={practice} demo={demo} pair={page==="compare"?[a,b]:page==="detail"?[a]:teams}/>
+          <ShareStats title={state.event?.title} summary={summary} practice={practice} demo={demo} pair={page==="compare"?[a,b]:page==="detail"?[a]:teams}/>
         </div>
         {page==="stats" && <Overview teams={teams} summary={summary} open={open}/>}
         {page==="detail" && <Detail team={a} teams={teams} set={id=>{if (id===second) right(first);left(id)}} compare={()=>setPage("compare")}>

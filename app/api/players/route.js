@@ -1,4 +1,5 @@
 import { validName,saveEnvironment,environment } from "../../../lib/environments.js";
+import { currentEvent } from "../../../lib/events.js";
 import { isPractice } from "../../../lib/player-mode.js";
 import { activeRows } from "../../../lib/player-registry.js";
 import { NextResponse } from "next/server";
@@ -30,6 +31,7 @@ export async function GET(request) {
     const portrait=(await photos(scope,true)).find(r=>r.player===person.id);
     const photo=portrait && portrait.status!=="open" ? {status:portrait.status,src:"/api/photos?image="+portrait.version+(practice?"&practice=1":"")} : null;
     const draw=await withPhotos(publicDraw(state),scope,practice);
+    if(!practice) draw.event=currentEvent(stored);
     return json({name:person.name,position:person.position,id:person.id,photo,draw,practice:Boolean(practice),requestedName:state.nameRequests?.[person.id]});
   } catch {return failed();}
 }
@@ -58,6 +60,7 @@ export async function POST(request) {
       return response;
     }
     if(action==="requestName"){
+      if (!practice && state.done) return json({error:"Este torneo está cerrado."},409);
       const account=await currentPlayer(request,state.photoScope);
       if(!account || !state.roster.some(p=>p.id===account.player)) return forbidden();
       let value;

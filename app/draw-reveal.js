@@ -75,12 +75,12 @@ function PackStage({ state, event, drawing, busy, openPack, live }) {
         key={drawing ? "opening" : eventKey ?? "rest"}>
         <div className="pack-light" aria-hidden="true" />
         {emerging && <div className="foil-shell" aria-hidden="true">
-          <div className="foil-half"><SealedPack /></div>
-          <div className="foil-half"><SealedPack /></div>
+          <div className="foil-half"><SealedPack title={state.event?.title}/></div>
+          <div className="foil-half"><SealedPack title={state.event?.title}/></div>
         </div>}
         {emerging && <div className="pack-sparks" aria-hidden="true">{Array.from({ length: 12 }, (_, i) =>
           <i key={i} style={{ "--angle": `${i * 30}deg` }} />)}</div>}
-        {player ? <PlayerCard player={player} team={teamName(state, player.team)} /> : <SealedPack />}
+        {player ? <PlayerCard player={player} team={teamName(state, player.team)} /> : <SealedPack title={state.event?.title}/>}
       </div>
     </>}
     {(openPack || player) && <div className="scene-actions">
@@ -120,7 +120,7 @@ export function DrawReveal({ state, event, drawing, busy, openPack, live, onWhee
   return <div className="reveal" role="status" aria-live="polite" aria-atomic="true"
     style={kit ? { "--reveal-accent": kit.hex } : undefined}>
     <div className="reveal-frame revealing" key={event.key}>
-      <span className="reveal-icon" aria-hidden><Icon size={26} strokeWidth={1.6} /></span>
+      <span className="reveal-icon" aria-hidden>{event.type==="winner" ? <img src="/copa-arica.webp" width="25" alt=""/> : <Icon size={26} strokeWidth={1.6} />}</span>
       <div className="reveal-copy">
         <span>{caption}</span><strong>{title}</strong>
         {detail && <small>{detail}</small>}

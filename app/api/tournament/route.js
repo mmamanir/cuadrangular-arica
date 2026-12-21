@@ -1,16 +1,18 @@
-import { withPhotos, revokeInvitations, photos } from "../../../lib/photos.js";
+import { withPhotos, revokeInvitations, photos, clearPhotos, removePortrait } from "../../../lib/photos.js";
 import { randomUUID, randomInt } from "node:crypto";
 import { getAuth } from "../../../lib/auth.js";
 import { loadTournament, saveTournament, StoreUnavailable } from "../../../lib/database.js";
-import { AdministratorRequired, environment, executeDraw, selectDraw } from "../../../lib/environments.js";
+import { AdministratorRequired, environment, executeDraw, rosterWithStats, selectDraw } from "../../../lib/environments.js";
 import { directoryFor, matchRoster } from "../../../lib/player-registry.js";
-import { closeSessions, listAccounts } from "../../../lib/accounts.js";
+import { closeSessions, listAccounts, clearAccounts } from "../../../lib/accounts.js";
 import { DrawError, makeDraw, prepareRoster, publicDraw } from "../../../lib/tournament.js";
 import { localDemo } from "../../../lib/demo-draw.js";
 import { DEMO_ROSTER } from "../../../lib/demo-roster.js";
 import { pairSettings } from "../../../lib/pairing-rule.js";
 import { readRoster } from "../../../lib/workbook.js";
 import { privileges } from "../../../lib/roles.js";
+import { archives, currentEvent } from "../../../lib/events.js";
+import { teamName } from "../../../lib/tournament.js";
 
 export const dynamic = "force-dynamic";
 const json = (data, status = 200) => Response.json(data, {
@@ -70,7 +72,17 @@ async function organizerView(state,practice,session,stored,dashboard) {
   };
   const pair=environment(stored,practice).pair;
   const settings=dashboard ? {pairSettings:pairSettings(state,pair)} : {};
-  return withPhotos({...state,...settings,history:state.history.length,isAdmin:privileges(session).admin,preparation},state.photoScope,practice,portraits);
+  if (!practice) {
+    settings.event=currentEvent(stored);
+    settings.archives=archives(stored).map(({event,draw})=>({
+      id:event.id,title:event.title,date:event.date,champion:teamName(draw,draw.matches[3].winner)
+    }));
+  }
+  const roster=rosterWithStats(state).map(player=>{
+    const photo=portraits.find(row=>row.player===player.id);
+    return photo ? {...player,photo:"/api/photos?image="+photo.version+(practice?"&practice=1":"")} : player;
+  });
+  return withPhotos({...state,roster,...settings,history:state.history.length,isAdmin:privileges(session).admin,preparation},state.photoScope,practice,portraits);
 }
 
 export async function GET(request) {
@@ -84,8 +96,17 @@ export async function GET(request) {
     const dashboard = adminPanel(request,session);
     const { state:stored, revision } = await loadTournament();
     const practice = practiceMode(request);
+    const eventId=params.get("event");
+    if (eventId && eventId!==currentEvent(stored).id) {
+      const past=archives(stored).find(a=>a.event.id===eventId);
+      if (!past || privateView || practice) return json({error:"Este torneo ya no está disponible."},404);
+      const view=await withPhotos(past.draw,past.scope);
+      for (const p of view.picks) if (p.photo) p.photo+="&event="+eventId;
+      return json({revision,state:{...view,event:past.event,archived:true},serverTime:Date.now()});
+    }
     const state = selectDraw(stored,practice);
     const view=privateView ? await organizerView(state,practice,session,stored,dashboard) : await withPhotos(publicDraw(state),state.photoScope,practice);
+    if (!practice) view.event=currentEvent(stored);
     if (dashboard) dashboardDetails(view,stored,request);
     return json({revision,state:view,serverTime:Date.now()});
   } catch (error) {
@@ -132,6 +153,21 @@ export async function POST(request) {
     const scope = randomUUID();
     let summary;
     const selected=environment(current.state,practice);
+    if (command.type==="removeEventPhoto") {
+      if (!dashboard || practice) throw new AdministratorRequired("Acceso restringido.");
+      const target=command.id===currentEvent(current.state).id && selected.done
+        ? selected.photoScope : archives(current.state).find(a=>a.event.id===command.id)?.scope;
+      if (!target || typeof command.version!=="string" || !Number.isInteger(command.player))
+        throw new DrawError("Revisa la fotografía seleccionada.");
+      await photos(target);
+      if (!(await removePortrait(target,command.player,command.version)).length)
+        throw new DrawError("La foto ya cambió. Actualiza la lista.");
+      const view=await organizerView(selectDraw(current.state,false),false,session,current.state,true);
+      dashboardDetails(view,current.state,request);
+      return json({revision,state:view,serverTime:Date.now()});
+    }
+    if (!practice && selected.done && command.type==="delete" && command.title!==currentEvent(current.state).title)
+      throw new DrawError("Confirma el nombre del torneo.");
     if (command.type==="importDraft") {
       const rows=selected.entryRows ?? selected.roster;
       prepareRoster(rows);
@@ -158,6 +194,11 @@ export async function POST(request) {
       return json({ error: "El sorteo cambió. Se actualizó el tablero. Intenta de nuevo." }, 409);
     }
     if (command.type==="delete" && selected.photoScope) await Promise.all([revokeInvitations(selected.photoScope),closeSessions(selected.photoScope)]);
+    if (command.type==="deleteArchive") {
+      const old=archives(current.state).find(a=>a.event.id===command.id);
+      if (old?.scope && old.scope!==next.photoScope && old.scope!==next.rehearsal?.photoScope)
+        await Promise.all([clearPhotos(old.scope),clearAccounts(old.scope)]);
+    }
     const view = await organizerView(selectDraw(next,practice),practice,session,next,dashboard);
     if (dashboard) dashboardDetails(view,next,request);
     return json({revision:revision+1,summary,state:view,serverTime:Date.now()});

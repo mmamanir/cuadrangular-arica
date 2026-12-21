@@ -17,6 +17,9 @@
     "prebuild": "node scripts/photo-assets.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/oswald": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@mediapipe/selfie_segmentation": "^0.1.1675465747",
     "better-auth": "1.7.30",
     "lucide-react": "^1.0.0",

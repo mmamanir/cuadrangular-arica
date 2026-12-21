@@ -2,56 +2,38 @@ import { useState } from "react";
 import { Share2 } from "lucide-react";
 import { eventTitle } from "../lib/event";
 import { balanceLabel } from "../lib/team-stats";
+import {poster,lime,pngFile,downloadFile} from "./poster";
 
-function renderStats(pair,summary,mode) {
-  const canvas=document.createElement("canvas");
-  canvas.width=1080;
-  canvas.height=420+pair.length*215;
-  const c=canvas.getContext("2d");
-  function box(color,x,y,w,h) {
-    c.fillStyle=color;
-    c.fillRect(x,y,w,h);
-  }
-  function text(value,x,y,size,color="#fff") {
-    c.fillStyle=color;
-    c.font="bold "+size+"px Arial";
-    c.fillText(value,x,y);
-  }
-  box("#0c1529",0,0,canvas.width,canvas.height);
-  box("#caff62",0,0,1080,12);
-  text(mode.toUpperCase()+"   /   "+(summary?"REPARTO COMPLETO":"PROVISIONAL"),50,81,27,"#caff62");
-  text(eventTitle,50,154,59);
-  text("Promedios de cartas",50,255,32);
-  ["GRL","ARQ","DEF","MED","DEL","EDAD"].forEach((v,i)=>text(v,398+i*107,255,26,"#adc1de"));
+async function renderStats(pair,summary,mode,title) {
+  const {canvas,box,text}=await poster(420+pair.length*215,title);
+  text(mode.toUpperCase()+"   /   "+(summary?"REPARTO COMPLETO":"PROVISIONAL"),540,185,30,lime,946,"body");
+  text("MEDIAS DE CARTAS",214,258,39);
+  ["GRL","ARQ","DEF","MED","DEL","EDAD"].forEach((v,i)=>text(v,435+i*107,258,32,"#d6e3f3"));
   pair.forEach((t,index)=>{
     const y=285+215*index;
-    box("#172741",48,y,985,191);
+    box("#122137f5",48,y,985,191);
     box(t.tone,48,y,10,191);
-    text(t.name,88,y+84,40,t.tone);
-    [t.rating,...t.lines,t.age?.average].forEach((value,i)=>text(value?.toLocaleString("es-CL")??"—",398+i*107,y+84,35));
+    text(t.name.toUpperCase(),222,y+87,48,t.tone,280);
+    [t.rating,...t.lines,t.age?.average].forEach((value,i)=>text(value?.toLocaleString("es-CL")??"—",435+i*107,y+86,44,"white",95));
     box("#344965",88,y+130,900,14);
     box(t.tone,88,y+130,900*(t.rating??0)/100,14);
   });
   const footer=summary?.difference!=null ? "Torneo · "+balanceLabel(summary.difference)+" · Brecha de nivel "+summary.difference.toLocaleString("es-CL")+" pts" : "Atributos estimados de las cartas";
-  text(footer,50,canvas.height-53,30,"#caff62");
-  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(new File([blob],"equipos.png",{type:blob.type})):reject(new Error())));
+  text(footer,540,canvas.height-53,30,lime,952,"body");
+  return pngFile(canvas,"equipos");
 }
 
-export function ShareStats({pair,summary,practice,demo}) {
+export function ShareStats({title=eventTitle,pair,summary,practice,demo}) {
   const [message,setMessage]=useState("");
   async function share() {
     setMessage("");
     try {
-      const file=await renderStats(pair,summary,demo?"Demo":practice?"Ensayo":"Oficial");
+      const file=await renderStats(pair,summary,demo?"Demo":practice?"Ensayo":"Oficial",title);
       if (navigator.canShare?.({files:[file]})) {
-        try { await navigator.share({files:[file],title:eventTitle}); return; }
+        try { await navigator.share({files:[file],title}); return; }
         catch(error) { if (error.name==="AbortError") return; }
       }
-      const link=document.createElement("a");
-      link.href=URL.createObjectURL(file);
-      link.download=file.name;
-      link.click();
-      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      downloadFile(file);
       setMessage("Adjunta equipos.png en WhatsApp.");
     } catch { setMessage("No se pudo crear la imagen. Intenta de nuevo."); }
   }

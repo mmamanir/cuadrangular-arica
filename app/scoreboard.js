@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Clock3, Goal, Shirt, Trophy, UsersRound, X } from "lucide-react";
+import { Clock3, Shirt, UsersRound, X } from "lucide-react";
 import { COLORS, POSITIONS, TEAM_IDS, fixtureTeams, teamName } from "../lib/tournament";
 import { cardFor, cardLines } from "../lib/player-card";
 import { PlayerCard, Portrait } from "./player-card";
+import { DownloadImage } from "./event-images";
 import { TeamAnalysis } from "./team-analysis";
-import { eventTitle } from "../lib/event";
 
 const ROW_LABELS = ["ARCO", "DEFENSA", "MEDIO", "ATAQUE"];
 
@@ -17,7 +17,7 @@ export function TeamPitch({ picks, highlight, onView }) {
         {Array.from({ length: count }, (_, index) => {
           const player = picks.find((pick) => pick.position === id && pick.pot === index + 1);
           const arriving = player && highlight?.id === player.id;
-          const portrait = player && <Portrait player={player} index={cardFor(player).portrait} />;
+          const portrait = player && <Portrait player={player} />;
           return <div className={`player${player ? " has-player" : ""}${arriving ? " player-revealed" : ""}`}
             key={player ? `${player.id}:${player.cardSeed ?? ""}` : `empty-${index}`} title={player?.name}>
             {player && onView ? <button type="button" className="player-dot avatar-button" onClick={() => onView(player.id)}
@@ -45,7 +45,12 @@ export function TeamsBoard({ state, reveal, initialStats, practice, demo }) {
       onClose={() => setViewing(null)} onClick={(event) => { if (event.target === dialog.current) dialog.current.close(); }}>
       {selected && <div className="card-view">
         <button aria-label="Cerrar carta" type="button" onClick={() => dialog.current.close()}><X size={18} /></button>
+        <div className="player-kit">
+          <Shirt fill={COLORS.find(c=>c.id===state.colors[selected.team])?.hex} size={20} strokeWidth={1.5}/>
+          {teamName(state, selected.team)}
+        </div>
         <PlayerCard player={selected} team={teamName(state, selected.team)} />
+        <DownloadImage state={state} player={selected}/>
       </div>}
     </dialog>
     <TeamAnalysis state={state} view={setViewing} initialStats={initialStats} practice={practice} demo={demo}>
@@ -79,8 +84,8 @@ import { MATCH_LABELS } from "../lib/organizer-summary";
 export { MATCH_LABELS };
 
 export function MatchBoard({ state }) {
-  return <section className="calendar" aria-labelledby="calendar-title">
-    <h2 id="calendar-title"><Clock3 size={19} aria-hidden /> Cronograma</h2>
+  return <section className="calendar" id="partidos" aria-labelledby="calendar-title">
+    <h2 id="calendar-title"><Clock3 size={19} aria-hidden /> {state.done?"Resultados":"Cronograma"}</h2>
     <div className="match-grid">
       {MATCH_LABELS.map((label, index) => {
         const teams = fixtureTeams(state, index);
@@ -88,18 +93,21 @@ export function MatchBoard({ state }) {
         const placeholder = ["Cruce por sortear", "Cruce por sortear", "Perdedores de semifinales", "Ganadores de semifinales"][index];
         return <article key={label} className="match">
           <div><strong>{label}</strong><time>{state.times[index] || "Pendiente"}</time></div>
-          <p>{teams.length ? teams.map((team) => teamName(state, team)).join(" vs. ") : placeholder}</p>
-          {score && <p className="match-score">{score.home}–{score.away}{score.home === score.away ? ` · Gana ${teamName(state, score.winner)}` : ""}</p>}
+          {teams.length ? teams.map((team,side)=><p key={team} className="match-team" data-winner={score?.winner===team}>
+            <Shirt size={18} fill={COLORS.find(c=>c.id===state.colors[team])?.hex} strokeWidth={1.3}/>
+            {teamName(state,team)}<b>{score?(side?score.away:score.home):"–"}</b>
+          </p>) : <p>{placeholder}</p>}
+          {score && score.home===score.away && <small>Desempate · {teamName(state,score.winner)}</small>}
         </article>;
       })}
     </div>
-    {state.matches[3] && <p className="champion"><Trophy size={19} aria-hidden /> Campeón: {teamName(state, state.matches[3].winner)}</p>}
+    {!state.done && state.matches[3] && <p className="champion"><img src="/copa-arica.webp" width="26" alt=""/> Campeón · {teamName(state, state.matches[3].winner)}</p>}
   </section>;
 }
 
 export function Brand() {
-  return <div className="brand"><span className="brand-mark"><Goal size={23} aria-hidden /></span>
-    <span>{eventTitle}</span>
+  return <div className="brand"><img src="/club.webp" width="46" height="46" alt=""/>
+    <span>Fútbol 2.0 SUD</span>
   </div>;
 }
 

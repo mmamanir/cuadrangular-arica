@@ -17,8 +17,8 @@ export async function playerAccessUrl(scope,player) {
   return location.origin+playerUrl("/jugador#acceso="+link);
 }
 
-export function invitation(person,url){
-  return ["⚽ "+eventTitle,"Hola, "+person.name+". Abre este enlace para subir tu foto y ver tu carta sin escribir tu clave.",
+export function invitation(person,url,title=eventTitle){
+  return ["⚽ "+title,"Hola, "+person.name+". Abre este enlace para subir tu foto y ver tu carta sin escribir tu clave.",
     url,"El enlace es personal y dura 7 días. No lo reenvíes."].join("\n");
 }
 
@@ -113,7 +113,7 @@ export function AccountsPanel({state,onAccountsChange,refresh}) {
               <p>Comparte este enlace solo con <strong>{person.name}</strong>.
                 {["localhost","127.0.0.1","[::1]"].includes(location.hostname) && " El enlace local solo funciona en este equipo."}</p>
               <div className="photo-actions">
-                <button className="primary" onClick={()=>window.open("https://wa.me/?text="+encodeURIComponent(invitation(person,detail.url)),"_blank","noopener,noreferrer")}>
+                <button className="primary" onClick={()=>window.open("https://wa.me/?text="+encodeURIComponent(invitation(person,detail.url,state.event?.title)),"_blank","noopener,noreferrer")}>
                   Abrir WhatsApp</button>
                 <button className="secondary" onClick={()=>setDetail(null)}>Ocultar</button>
               </div>

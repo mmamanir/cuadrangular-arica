@@ -22,7 +22,11 @@ export function RosterEntry({rows,busy,execute,upload}) {
     <p>Cada jugador que guardes queda en el borrador de este torneo. Puedes cerrar la página y continuar desde otro dispositivo con tu cuenta.</p>
     <strong>{rows.length} de {TOTAL} jugadores</strong>
     <ul className="position-counts">{POSITIONS.map(({id,label,count})=>
-      <li key={id}>{label} {counts[id]}/{count*TEAM_IDS.length}</li>)}</ul>
+      <li key={id}>
+        <span>{label}</span>
+        <b>{counts[id]} / {count*TEAM_IDS.length}</b>
+        <progress aria-label={label} value={counts[id]} max={count*TEAM_IDS.length}/>
+      </li>)}</ul>
     {(editing!==null || rows.length<TOTAL) && <form key={editing ?? "new"} onSubmit={save}>
       <label>Nombre completo<input name="name" required maxLength={80} autoComplete="off" defaultValue={player?.name ?? ""}/></label>
       <label>Posición<select name="position" defaultValue={player?.position ?? available[0]?.id}>
@@ -50,7 +54,7 @@ export function RosterEntry({rows,busy,execute,upload}) {
       </li>)}</ol>
     </details>}
     {rows.length===TOTAL && <>
-      <label><input type="checkbox" checked={review} onChange={event=>setReview(event.target.checked)}/> Revisar todas las coincidencias de fichas</label>
+      <label className="review-all"><input type="checkbox" checked={review} onChange={event=>setReview(event.target.checked)}/> Revisar todas las coincidencias de fichas</label>
       <button className="primary" disabled={busy || editing!==null} onClick={()=>upload(null,review)}>Cargar estos 44 jugadores</button>
     </>}
   </section>;

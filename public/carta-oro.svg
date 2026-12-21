@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="954" viewBox="0 0 600 954">
+  <defs>
+    <clipPath id="crest"><path d="M0 120Q72 115 75 48Q300 -48 525 48Q530 112 600 120V795C600 856 584 845 466 877Q352 908 300 954Q248 908 134 877C16 845 0 856 0 795Z"/></clipPath>
+    <linearGradient id="metal" x1="0" y1=".15" x2="1" y2=".55">
+      <stop stop-color="#fffde7"/>
+      <stop offset=".19" stop-color="#fff5bf"/>
+      <stop offset=".55" stop-color="#ead184"/>
+      <stop offset=".83" stop-color="#caa458"/>
+      <stop offset="1" stop-color="#74501a"/>
+    </linearGradient>
+    <linearGradient id="base" x2=".99" y2=".42">
+      <stop stop-color="#fffce0"/>
+      <stop offset=".34" stop-color="#fcecae"/>
+      <stop offset=".74" stop-color="#f5d271"/>
+      <stop offset="1" stop-color="#dda337"/>
+    </linearGradient>
+    <linearGradient id="bevel" x1=".1" y1=".15" x2=".9" y2=".85">
+      <stop stop-color="#fffef1"/><stop offset=".32" stop-color="#fff3bf"/>
+      <stop offset=".61" stop-color="#cb9945"/><stop offset=".89" stop-color="#ffeaa0"/>
+      <stop offset="1" stop-color="#976117"/>
+    </linearGradient>
+    <linearGradient id="stripe" x1=".08" y1=".84" x2=".91" y2=".13">
+      <stop stop-color="#ec6519"/><stop offset=".49" stop-color="#ac3212"/><stop offset=".9" stop-color="#62290b"/>
+    </linearGradient>
+    <linearGradient id="bronze" x1="0" y1=".7" x2="1" y2="0">
+      <stop stop-color="#9c6724"/><stop offset=".65" stop-color="#654319"/><stop offset="1" stop-color="#2f1e0e"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1=".3" x2=".98" y2=".5">
+      <stop stop-color="white" stop-opacity=".4"/><stop offset=".35" stop-color="#fffdf3" stop-opacity=".32"/>
+      <stop offset=".86" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="shards" width="84" height="96" patternUnits="userSpaceOnUse" patternTransform="skewX(-29) rotate(-11)">
+      <path fill="white" opacity=".26" d="M0 0V75L30 19 51 0ZM84 15 65 50 84 96ZM46 62 30 96H59Z"/>
+      <path fill="#bc8a25" opacity=".077" d="M22 0 0 72 50 0ZM50 0 59 70 84 17ZM23 96 46 62 0 79Z"/>
+    </pattern>
+    <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" seed="17" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="texture" width="120" height="120" patternUnits="userSpaceOnUse">
+      <rect width="120" height="120" filter="url(#grain)"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#crest)">
+    <path fill="url(#metal)" d="M0 0H600V954H0Z"/>
+    <path fill="url(#shards)" d="M0 0H580L0 471Z"/>
+    <path fill="url(#shine)" d="M0 0H600V510H0Z"/>
+    <path d="M-15 441 458 32 474 41-15 451Z" opacity=".7" fill="url(#bronze)" stroke="url(#bevel)" stroke-width="2"/>
+    <path d="M-15 446 472 41" stroke="url(#stripe)" stroke-width="5" opacity=".87"/>
+    <path d="M-10 448 487 34" stroke="#fff8cf" stroke-width="3" fill="none"/>
+    <path d="M574 101 529 276 600 229V98Z" fill="url(#bronze)"/>
+    <path d="M581 108 538 246 602 204V101Z" fill="#a87527"/>
+    <path d="M568 77 534 242 600 193V78Z" fill="url(#metal)"/>
+    <path d="M531 271 600 227" stroke="#fa6919" stroke-width="4"/>
+    <path d="M528 278 600 231" stroke="#fff4ba" stroke-width="3"/>
+    <path d="M249 518 586 293 496 513Z" opacity=".69" fill="url(#bronze)"/>
+    <path d="M256 514 585 292" stroke="url(#bevel)" stroke-width="5"/>
+    <path d="M309 521 568 315 531 510Z" fill="url(#metal)" stroke="#ffc956" stroke-width="5"/>
+    <path d="M398 530 610 393V460L493 523Z" opacity=".73" fill="#59330e"/>
+    <path d="M423 528 603 432" stroke="#ffbe39" stroke-width="12"/>
+    <path d="M0 510H600V955H0Z" fill="url(#base)"/>
+    <path d="M0 510H600" stroke="#fffadf" stroke-width="3"/>
+    <path fill="url(#texture)" opacity=".23" d="M0 0H600V954H0Z"/>
+    <path fill="none" stroke="url(#bevel)" stroke-width="4" d="M0 120Q72 115 75 48Q300 -48 525 48Q530 112 600 120V795C600 856 584 845 466 877Q352 908 300 954Q248 908 134 877C16 845 0 856 0 795Z"/>
+    <g stroke="#463816" stroke-width="2">
+      <path d="M95 284H161M95 380H161M86 615H514M300 648V834M256 866H344"/>
+    </g>
+    <g transform="translate(89 306)">
+      <rect width="78" height="52" fill="#fff"/>
+      <path fill="#e62229" d="M0 26H78V52H0Z"/>
+      <path fill="#07348e" d="M0 0H26V26H0Z"/>
+      <path fill="white" d="M13 4 15 10 22 10 16.5 14 18.5 21 13 17 7.5 21 9.5 14 4 10 11 10Z"/>
+    </g>
+    <g transform="translate(300 899)" stroke="#504317" stroke-width="2.6" fill="none">
+      <circle r="24"/>
+      <path d="M0-10 10-3 6 9H-6L-10-3Z" fill="#504317"/>
+      <path d="M0-10V-18L-8-23M0-18 8-23M10-3 18-6 19-15M18-6 24 0M6 9 12 16 21 13M12 16 8 23M-6 9-12 16-21 13M-12 16-8 23M-10-3-18-6-19-15M-18-6-24 0"/>
+    </g>
+  </g>
+</svg>

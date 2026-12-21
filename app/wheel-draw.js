@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { RotateCw, Shirt, SquareUserRound } from "lucide-react";
 import { drawPresentation, SLOTS, positionLabel, teamName, wheelPool } from "../lib/tournament";
 import { PlayerCard } from "./player-card";
+import {wheelNames} from "../lib/player-card";
 import "./wheel.css";
 
 import { WHEEL_SPIN_MS as SPIN_MS, WHEEL_STOP_MS as STOP_MS, WHEEL_CARD_MS as CARD_MS,
   LAST_PLACE_MS, WHEEL_PLAYBACK_MS } from "../lib/tournament";
 const PEG_COUNT = 24;
-const SECTORS = ["#1563a0", "#a72848", "#087566", "#573498"];
+const SECTORS = ["#185a89", "#962b49", "#096956", "#473983"];
 const positions = {arquero:"Arqueros",defensa:"Defensas",medio:"Mediocampistas",delantero:"Delanteros"};
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -24,6 +25,7 @@ function NameWheel({ pool, winner, landed }) {
   const wheel = useRef(null);
   const arc = 360 / pool.length;
   const winnerIndex = pool.findIndex(player => player.id === winner?.id);
+  const labels = wheelNames(pool);
   const stop = winnerIndex < 0 ? 0 : 5 * 360 - (winnerIndex + 0.5) * arc;
   const sectors = pool.map((player, i) => {
     const color = landed && player.id === winner.id ? "#bc7d1e" : SECTORS[i % SECTORS.length];
@@ -58,6 +60,7 @@ function NameWheel({ pool, winner, landed }) {
           const angle = degrees * Math.PI / 180;
           const radius = pool.length > 4 ? 31 : 29;
           const selected = landed && player.id === winner.id;
+          const label=labels[index];
           return <div key={player.id} className="wheel-sector">
             {pool.length > 1 && <i className="wheel-divider" style={{transform:"rotate(" + index * arc + "deg)"}}/>}
             <span className={selected ? "wheel-name wheel-winner" : "wheel-name"}
@@ -65,9 +68,9 @@ function NameWheel({ pool, winner, landed }) {
                 "--label-angle":(degrees > 180 ? degrees + 90 : degrees - 90) + "deg"}}
               title={player.name}>{pool.length > 4 ?
                 <svg viewBox="0 0 120 21" aria-label={player.name}>
-                  <text x="60" y="16" textAnchor="middle" textLength={player.name.length > 12 ? 116 : undefined}
-                    lengthAdjust="spacingAndGlyphs">{player.name}</text>
-                </svg> : player.name}</span>
+                  <text x="60" y="16" textAnchor="middle" textLength={label.length > 12 ? 116 : undefined}
+                    lengthAdjust="spacingAndGlyphs">{label}</text>
+                </svg> : label}</span>
           </div>;
         })}
       </div>
@@ -75,7 +78,7 @@ function NameWheel({ pool, winner, landed }) {
         {Array.from({length:PEG_COUNT},(_,i) => <i key={i} style={{"--azimuth":i * 360 / PEG_COUNT + "deg"}}/>)}
       </div>
     </div>
-    <div className="wheel-hub" aria-hidden="true"><img src="/club.png" alt=""/></div>
+    <div className="wheel-hub" aria-hidden="true"><img src="/club.webp" alt=""/></div>
   </div>;
 }
 
@@ -133,7 +136,7 @@ export function WheelStage({state,event,busy,draw,onFinish}) {
     <header><strong><i/>Ruleta de nombres</strong><span>{state.picks.length - (spinning ? 1 : 0)} / {SLOTS.length}</span></header>
     <div className="wheel-arena">
       <div className="wheel-scene">
-        {automatic && spinning && <div className="last-place"><img src="/club.png" alt=""/><strong>Última plaza de {positions[slot.position].toLowerCase()}</strong></div>}
+        {automatic && spinning && <div className="last-place"><img src="/club.webp" alt=""/><strong>Última plaza de {positions[slot.position].toLowerCase()}</strong></div>}
         {pool.length>1 && <NameWheel key={playing ? eventKey : "ready"} pool={pool}
           winner={playing ? latest : null} landed={playing && !spinning}/>}
         {cardVisible && latest && <CardEntrance player={latest} team={team} replay={reviewing || !playing}/>}

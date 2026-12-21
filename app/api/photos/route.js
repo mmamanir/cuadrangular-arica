@@ -1,4 +1,5 @@
 import { activeRows } from "../../../lib/player-registry.js";
+import { archives } from "../../../lib/events.js";
 import { currentPlayer } from "../../../lib/accounts.js";
 import { environment, saveEnvironment } from "../../../lib/environments.js";
 import { isPractice } from "../../../lib/player-mode.js";
@@ -20,6 +21,15 @@ export async function GET(request) {
     const version = new URL(request.url).searchParams.get("image");
     if (!version && !await admin(request)) return json({error:"Inicia sesión."},401);
     const {state:stored}=await loadTournament();
+    const eventId=new URL(request.url).searchParams.get("event");
+    if (version && eventId) {
+      const archive=archives(stored).find(a=>a.event.id===eventId);
+      if (!archive?.scope) return denied();
+      await setupPhotos();
+      const row=await photoData(archive.scope,version);
+      if (!row || !archive.draw.picks.some(p=>p.id===row.player)) return denied();
+      return new Response(Buffer.from(row.image,"base64"),{headers:{...headers,"Content-Type":"image/webp"}});
+    }
     const state=environment(stored,isPractice(request));
     if (!version) return json({scope:state.photoScope, rows:activeRows(state,await photos(state.photoScope,true))});
     if (!state.photoScope || version.length !== 36) return denied();
@@ -45,6 +55,7 @@ export async function POST(request) {
     const {state:stored,revision}=await loadTournament();
     const practice=isPractice(request);
     const state=environment(stored,practice);
+    if (!practice && state.done) return json({error:"Este torneo está cerrado."},409);
     await setupPhotos();
     const managed = action === "organizerUpload";
     if (managed && (!scope || scope!==state.photoScope || !state.roster.some(p=>p.id===player)))

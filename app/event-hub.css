@@ -1,0 +1,136 @@
+.event-hub,.trophy-room{margin:18px 0;overflow-wrap:anywhere}
+.event-hub details,.final-grid>div{background:var(--surface);border:1px solid var(--border);padding:15px;border-radius:12px}
+.event-hub details+details{margin-top:8px}
+.event-hub summary{cursor:pointer;font-weight:700;color:var(--cyan)}
+.event-hub form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));align-items:end;gap:12px;margin-top:12px}
+.event-hub label{display:grid;gap:5px;min-width:0}
+.event-hub input{width:100%;min-width:0}
+.event-cover{width:100%;max-height:300px;object-fit:cover;border-radius:14px;margin-top:12px}
+.past-event,.final-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:16px 0}
+.past-event>div{margin-right:auto}
+.champion-stage {
+  position:relative;isolation:isolate;overflow:hidden;text-align:center;padding:30px 22px 25px;
+  background:linear-gradient(0deg,#0a1322 0%,#0a1322ec 34%,#07112052 76%,#07112096),
+    url(/estadio-arica.webp) center 80%/cover;
+  border:1px solid #dcb56c69;border-radius:16px;
+}
+.champion-stage::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(120deg,transparent 50%,#ffedc209 50% 56%,transparent 56%),
+    radial-gradient(ellipse at top,color-mix(in srgb,var(--champ) 30%,transparent),transparent 80%);
+}
+.champion-hero{display:flex;align-items:center;justify-content:center;gap:clamp(40px,6vw,85px);margin:10px 0 30px}
+.champion-copy{isolation:isolate;min-width:0}
+.champion-cup{position:relative;isolation:isolate}
+.champion-cup::before{content:"";position:absolute;inset:-32% -85%;z-index:-1;background:radial-gradient(ellipse,#ffd67668,transparent 65%)}
+.champion-cup img{filter:drop-shadow(0 14px 12px #01040bbb);display:block}
+.champion-copy p,.champion-label{display:flex;align-items:center;justify-content:center;gap:14px;letter-spacing:.17em;color:var(--gold);text-transform:uppercase;font-size:13px;font-weight:800}
+.champion-copy p::before,.champion-copy p::after{content:"";height:1px;width:48px;background:currentColor}
+.champion-stage h2{font:italic 800 clamp(50px,7.5vw,105px)/1 var(--heading);text-transform:uppercase;margin:5px 0 16px;letter-spacing:-.02em;text-shadow:0 6px 15px #0409149e}
+.final-score{display:flex;align-items:center;justify-content:center;gap:20px}
+.final-score span{display:flex;align-items:center;gap:9px;font-weight:700}
+.final-score svg{stroke-width:1.2}
+.final-score strong{font:800 34px/1 var(--heading);background:#080f1ad9;padding:5px 17px 8px;border:1px solid #fff2;border-radius:6px;white-space:nowrap}
+.final-score i{font-style:normal;color:#b8bfd2}
+.champion-copy small{display:block;margin-top:8px;color:#d8e2ef}
+.champion-label{justify-content:space-between;font-size:12px;margin-bottom:14px;letter-spacing:.12em}
+.champion-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#ffda925e,transparent)}
+.champion-label span{display:none}
+.winner-cards{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px}
+.winner-cards button{border:0;padding:0;background:transparent;transition:transform .2s}
+.winner-cards .pacific-card{width:100%}
+.final-shortcuts{display:flex;justify-content:center;gap:8px;margin:14px auto}
+.final-shortcuts a{padding:12px 20px}
+.medals{display:flex;align-items:end;justify-content:center;margin:24px auto;max-width:720px;gap:8px}
+.medals div{position:relative;overflow:hidden;background:linear-gradient(150deg,#ffffff08,transparent),linear-gradient(transparent,color-mix(in srgb,var(--medal) 26%,#142039));border-top:3px solid var(--medal);padding:12px 3px 20px;flex:1;border-radius:8px 8px 0 0;font-weight:700;text-align:center}
+.medals b{display:block;font:italic 800 45px/1 var(--heading);margin:6px;color:#bed0e6}
+.medals div:nth-child(2){padding-bottom:45px;background-color:#ffd7710e}
+.medals div:nth-child(2) b{color:#ffe29b;font-size:62px}
+.medals div:last-child b{color:#eea873}
+.medals div:last-child{padding-bottom:12px}
+.final-tools{justify-content:center}
+.final-tools button:has(.lucide-message-circle){background:#123b2f;border-color:#33715c;color:#caffdd}
+.final-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+.final-grid>div{padding:clamp(15px,2.4vw,30px)}
+.final-grid h3{font:800 28px/1 var(--heading);margin-bottom:19px;text-transform:uppercase}
+.final-grid table{width:100%;border-collapse:collapse;text-align:center;margin-bottom:20px;font-variant-numeric:tabular-nums}
+.final-grid th,.final-grid td{padding:14px 5px;border-bottom:1px solid var(--border)}
+.final-grid thead{color:var(--muted);font-size:13px}
+.final-grid tr>:first-child{text-align:left}
+.final-grid tbody th{display:flex;align-items:center;gap:9px}
+.final-grid tbody th span{width:18px;color:var(--muted)}
+.final-grid tbody tr:first-child,.final-grid tbody tr:first-child span{color:var(--gold)}
+.final-grid p{line-height:1.5;margin:9px 0;color:var(--muted)}
+#clasificacion{scroll-margin-top:45px}
+.goal-tally,.record-list>div{display:flex;align-items:center;gap:12px}
+.goal-tally>div{flex:1;background:#1a2b42;padding:15px;border-radius:9px;color:var(--muted)}
+.goal-tally b{display:block;font:800 36px/1 var(--heading);color:var(--cyan);margin-bottom:5px}
+.record-list{margin-bottom:0}
+.record-list div{justify-content:space-between;align-items:flex-start;padding:12px 0}
+.record-list dt{color:var(--muted)}
+.record-list dd{margin:0;text-align:right;font-weight:700;max-width:60%}
+#my-card{text-align:center;min-width:0}
+#my-card input,#my-card select{display:block;width:100%;margin-bottom:9px}
+.card-spotlight{isolation:isolate;position:relative;margin:20px auto 12px;filter:drop-shadow(0 12px 12px #0004)}
+.card-spotlight::before{position:absolute;content:"";inset:-10px 0;background:radial-gradient(ellipse,color-mix(in srgb,var(--shirt) 45%,#ffd98836),transparent 70%);z-index:-1}
+#my-card .pacific-card{margin:auto;width:min(225px,72%)}
+.card-view{text-align:center}
+.card-view .pacific-card{margin:12px auto}
+#my-card .final-tools{margin-bottom:0}
+.gold-rain{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.gold-rain i{position:absolute;top:-15px;width:5px;height:11px;background:#ffcf59}
+.gold-rain i:nth-child(odd){background:#fff4d8}
+.gold-rain i:nth-child(3n){background:var(--champ);width:7px}
+@media(prefers-reduced-motion:no-preference){
+ .gold-rain i{animation:trophy-fall 3.4s ease-in both}
+ .gold-rain i:nth-child(3n){animation-duration:4.4s}
+ .champion-cup img{animation:lift-cup .9s var(--ease) both}
+ .champion-copy{animation:match-in .65s .2s both}
+ .winner-cards,.card-spotlight{animation:match-in .4s var(--ease) both}
+ .medals div{animation:podium-up .65s .3s var(--ease) both}
+ .medals div:nth-child(2){animation-delay:.5s}
+ .winner-cards button:hover{transform:translateY(-5px)}
+}
+@keyframes trophy-fall{to{top:110%;transform:translateX(42px) rotate(580deg) rotateY(720deg)}}
+@keyframes podium-up{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}
+@media(max-width:990px){
+ .winner-cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 0 12px;scrollbar-width:thin;scrollbar-color:#b29a6a #131f2f;overscroll-behavior-x:contain}
+ .winner-cards button{flex:0 0 106px;scroll-snap-align:start}
+ .champion-label span{display:flex;align-items:center;font-size:12px;letter-spacing:0;text-transform:none;color:var(--muted);order:2}
+ .final-grid{grid-template-columns:minmax(0,1fr)}
+ .final-grid table{font-size:14px}
+ .final-grid>div{padding:16px}
+ .brand>span:last-child{overflow-wrap:anywhere}
+}
+@media(max-width:700px){
+ .champion-stage{padding:20px 14px 6px;background-position:76% center}
+ .champion-hero{flex-direction:column;gap:16px;margin:2px 0 24px}
+ .champion-cup img{height:clamp(136px,21svh,202px);width:auto}
+ .champion-copy p{font-size:11px;letter-spacing:.15em;gap:10px}
+ .champion-copy p::before,.champion-copy p::after{width:25px}
+ .champion-copy h2{font-size:clamp(40px,12vw,62px);margin:6px 0 12px}
+ .champion-label{margin-bottom:5px;font-size:11px}
+ .final-score{gap:10px}
+ .final-score strong{font-size:26px;padding:4px 10px 6px}
+ .final-score span{font-size:13px;gap:6px}
+ .final-score svg{width:16px}
+ .medals{font-size:13px;margin:16px auto;gap:4px}
+ .medals div{padding:8px 3px 18px}
+ .medals b{font-size:32px}
+ .medals div:nth-child(2){padding-bottom:32px}
+ .medals div:nth-child(2) b{font-size:44px}
+ .final-grid tbody th{gap:5px}
+ .final-tools,.final-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+ .final-tools>:first-child:nth-last-child(3),.final-shortcuts a:first-child{grid-column:1/-1}
+ .final-tools button,.final-shortcuts a{width:100%;padding:10px 7px;min-height:48px}
+ .final-shortcuts a:first-child{font-size:16px}
+ .final-tools button{font-size:13px}
+}
+@media(max-width:380px){
+ .final-score svg{display:none}
+ .final-grid>div{padding:12px}
+ .final-grid tbody th svg{width:14px}
+ .final-grid table{font-size:13px}
+ .final-grid th,.final-grid td{padding-inline:3px}
+ .final-tools{grid-template-columns:minmax(0,1fr)}
+}

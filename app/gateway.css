@@ -1,0 +1,76 @@
+.gateway {
+  --gutter:clamp(24px,7vw,128px);
+  min-height:100svh;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  isolation:isolate;
+  position:relative;
+  background:#060d19;
+}
+.gateway::before,.gateway::after {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+}
+.gateway::before {
+  background:linear-gradient(90deg,#050c18ec,transparent 76%),linear-gradient(0deg,#050b17 1%,transparent 36%,#050c1830 66%,#060d19eb),
+    url("/estadio-arica.webp") 75% center/cover;
+}
+.gateway::after {
+  background:linear-gradient(112deg,transparent 34%,#83c0ff0a 34% 50%,transparent 50.1% 51%,#eaf7ff0a 51% 51.2%,transparent 51.2%);
+}
+.gateway header,.gateway section{width:min(100%,1570px);margin-inline:auto;padding-inline:var(--gutter)}
+.gateway header{display:flex;align-items:center;gap:12px;padding-block:clamp(20px,4vh,48px);text-transform:uppercase}
+.gateway header strong{font:italic 800 26px/1 var(--heading)}
+.gateway header span{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:13px;font-weight:700;letter-spacing:.15em}
+.chile{display:inline-block;width:30px;height:20px;font:9px/10px Arial;padding-left:1px;background:linear-gradient(#0b3eac,#0b3eac) 0 0/10px 10px no-repeat,linear-gradient(white 50%,#ed2339 50%)}
+.gateway section{position:relative;flex:1;display:flex;align-items:center;justify-content:space-between;padding-block:30px 9svh}
+.gateway-copy{order:-1;position:relative;max-width:65%}
+.gateway small{display:flex;align-items:center;gap:14px;font-weight:800;font-size:14px;letter-spacing:.21em;text-transform:uppercase;overflow-wrap:anywhere}
+.gateway small::before{content:"";height:4px;width:42px;background:var(--accent);transform:skew(-25deg)}
+.gateway h1{margin:18px 0 clamp(22px,5svh,55px);font:800 clamp(54px,7.8vw,125px)/.9 var(--heading);letter-spacing:-.023em;text-transform:uppercase;text-shadow:0 6px 20px #0006;overflow-wrap:anywhere}
+.gateway h1.custom-title{font-size:clamp(50px,6vw,96px);text-wrap:balance}
+.gateway h1 em{display:block;color:var(--accent)}
+.gateway-links{display:grid;gap:10px;width:min(440px,100%)}
+.gateway-links a{display:flex;align-items:center;gap:16px;min-height:64px;padding:12px 20px;border:1px solid #ffffff38;border-radius:10px;background:#0e192ce6;backdrop-filter:blur(12px);font-size:17px;font-weight:700}
+.gateway-links a:first-child{color:var(--ink);background:var(--accent);border-color:transparent}
+.gateway-links a svg{flex-shrink:0}
+.gateway-links a svg:last-child{margin-left:auto;transition:transform .22s}
+.gateway a.local-demo{display:inline-flex;align-items:center;min-height:44px;color:#b5c7d9;font-size:14px}
+.cup-art{display:grid;place-items:center;width:35%;position:relative;isolation:isolate;margin-right:3%}
+.cup-art img{width:100%;height:auto;max-height:64svh;object-fit:contain;filter:drop-shadow(0 32px 22px #020610aa)}
+.cup-art::before{content:"";position:absolute;inset:-20% -40%;background:radial-gradient(ellipse,#ffdd9661,transparent 65%);z-index:-1}
+.cup-art::after{content:"";position:absolute;inset:auto -10% -4%;height:11%;background:radial-gradient(ellipse,#000b,transparent 65%);z-index:-1}
+@media(hover:hover){
+ .gateway-links a:hover{border-color:white;background:#22344d}
+ .gateway-links a:first-child:hover{background:#d5ff86}
+ .gateway-links a:hover svg:last-child{transform:translateX(4px)}
+}
+@media(max-width:760px){
+ .gateway{--gutter:clamp(18px,6vw,40px)}
+ .gateway::before{background:linear-gradient(to bottom,#060d19 0%,#050a1605 26%,#070e1b4d 42%,#070f1c 63%),url("/estadio-arica.webp") 91% top/auto 59svh no-repeat}
+ .gateway header{padding-block:18px;gap:8px}
+ .gateway header img{width:43px;height:auto}
+ .gateway header strong{font-size:21px}
+ .gateway header span{font-size:11px;letter-spacing:.07em;gap:9px}
+ .chile{scale:.8}
+ .gateway section{padding-block:6px max(18px,3svh);flex-direction:column;justify-content:center;gap:clamp(12px,3svh,26px)}
+ .cup-art{margin:0;width:auto}
+ .cup-art img{height:clamp(135px,29svh,320px)}
+ .gateway-copy{order:1;width:min(100%,460px);max-width:100%;text-align:center}
+ .gateway small{font-size:11px;justify-content:center;gap:10px}
+ .gateway small::before,.gateway small::after{content:"";width:25px;height:2px;background:var(--accent)}
+ .gateway h1,.gateway h1.custom-title{font-size:clamp(38px,min(13.3vw,7.6svh),68px);margin:10px 0 clamp(20px,3svh,30px)}
+ .gateway-links{width:100%;gap:9px;text-align:left}
+ .gateway-links a{font-size:16px;min-height:clamp(50px,6.9svh,66px);padding:12px 16px;gap:14px}
+ .gateway-links svg{width:21px}
+}
+@media(max-height:650px) and (max-width:760px){
+ .cup-art img{height:22svh}
+ .gateway header{padding-block:9px}
+ .gateway section{gap:8px;padding-block:2px 10px}
+ .gateway h1{margin-bottom:15px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .cup-art img{animation:lift-cup .8s cubic-bezier(.18,.78,.24,1) both}
+ .gateway-copy{animation:match-in .5s .1s both}
+}

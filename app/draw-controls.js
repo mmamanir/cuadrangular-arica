@@ -3,7 +3,7 @@ import { useState } from "react";
 import { RosterEntry } from "./roster-entry";
 import { CalendarDays, Dice5, FileSpreadsheet, GitMerge, RotateCcw, Shirt, Trophy, UsersRound } from "lucide-react";
 import {
-  drawPresentation, nextSlot, TEAM_IDS, TOTAL, availableColors, fixtureTeams,
+  drawPresentation, nextSlot, TEAM_IDS, TOTAL, availableColors, fixtureTeams, COLORS,
   positionLabel, teamName,
 } from "../lib/tournament";
 import { MATCH_LABELS } from "./scoreboard";
@@ -130,8 +130,9 @@ function ScoreControl({ state, execute, busy }) {
       const form = new FormData(event.currentTarget);
       execute({ type: "score", index: selected, home: Number(form.get("home")), away: Number(form.get("away")), winner: Number(form.get("winner")) });
     }}>
-      <div className="two-fields">{teams.map((team, index) => <label key={team}>{teamName(state, team)}
-        <input type="number" name={index === 0 ? "home" : "away"} min={0} max={99} step={1} required
+      <div className="two-fields score-fields">{teams.map((team, index) => <label key={team}>
+        <span><Shirt size={18} fill={COLORS.find(c=>c.id===state.colors[team])?.hex} strokeWidth={1.4}/>{teamName(state, team)}</span>
+        <input type="number" inputMode="numeric" name={index === 0 ? "home" : "away"} min={0} max={99} step={1} required
           defaultValue={index === 0 ? score?.home : score?.away} />
       </label>)}</div>
       <label htmlFor="winner">Ganador si hay empate</label>
@@ -141,7 +142,9 @@ function ScoreControl({ state, execute, busy }) {
       </select>
       <button className="primary" disabled={busy || (selected < 2 && (state.matches[2] || state.matches[3]))}>Guardar resultado</button>
     </form>
-    {nextMatch === undefined && <button className="secondary" disabled={busy} onClick={() => execute({ type: "finish" })}>Cerrar torneo</button>}
+    {nextMatch === undefined && <button className="secondary finish-tournament" disabled={busy} onClick={() => {
+      if(confirm("¿Finalizar el torneo y publicar el podio y los resultados? Revisa los marcadores antes de continuar.")) execute({ type: "finish" });
+    }}><Trophy size={18}/>Finalizar torneo</button>}
   </div>;
 }
 
@@ -167,7 +170,7 @@ function RosterControl({ state,execute,upload,busy,reviewRoster,cancelReview }) 
   const rows=state.entryRows ?? state.roster;
   return <div className="control-body">
     <button type="button" className={method==="manual" ? "primary":"secondary"} aria-pressed={method==="manual"} disabled={busy}
-      onClick={()=>setMethod("manual")}>{state.entryRows ? "Continuar borrador" : "Ingresar jugadores aquí"}</button>
+      onClick={()=>setMethod("manual")}><UsersRound size={18}/>{state.entryRows ? "Continuar borrador" : "Ingresar jugadores aquí"}</button>
     <button type="button" className={method==="excel" ? "primary":"secondary"} aria-pressed={method==="excel"} disabled={busy}
       onClick={()=>setMethod("excel")}><FileSpreadsheet size={16}/> Importar Excel</button>
     {method==="manual" && <RosterEntry key={JSON.stringify(rows)} rows={rows} execute={execute} busy={busy} upload={upload}/>}

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronsRight, FastForward, Shuffle, Zap } from "lucide-react";
 import { BATCH_STEP_MS, BATCH_HOLD_MS, POSITIONS, TEAM_IDS, TOTAL, positionLabel, teamName } from "../lib/tournament";
-import { cardFor } from "../lib/player-card";
 import { Portrait } from "./player-card";
 import "./quick-draw.css";
 
@@ -53,7 +52,7 @@ function TeamArrival({ state, team, picks, latest }) {
           const player = players.find(p => p.position === id && p.pot === index + 1);
           if (!player) return <span key={index} className="arrival-slot"/>;
           return <span key={player.id} className={player === joined ? "arrival-slot filled landed" : "arrival-slot filled"}>
-            <Portrait player={player} index={cardFor(player).portrait}/>
+            <Portrait player={player}/>
           </span>;
         })}
       </div>)}

@@ -1,43 +1,45 @@
-import { Mountain } from "lucide-react";
-import { cardFor, cardLines } from "../lib/player-card";
+import { useContext, createContext, useState } from "react";
 import { eventTitle } from "../lib/event";
-import { useContext, createContext } from "react";
+import { positionLabel } from "../lib/tournament";
+import { CARD, cardLettering, photoOf } from "./card-design";
 
 export const DemoPhotos = createContext(null);
-const positions = {arquero:"ARQ",defensa:"DEF",medio:"MED",delantero:"DEL"};
 
-export function Portrait({ index, player }) {
+export function Portrait({ player }) {
   const demo = useContext(DemoPhotos);
-  const src = demo ? demo[player.id] : player.photo;
-  if (src) return <img className="real-face" src={src} alt="" />;
-  if (!demo) return <svg className="real-face" viewBox="0 0 100 100" aria-hidden="true" fill="#302318">
-    <ellipse cx="50" cy="40" rx="23" ry="31"/><path d="M5 100 Q5 68 50 65 Q95 68 95 100"/></svg>;
-  const x = (index % 4) * 100 / 3;
-  const y = Math.floor(index / 4) * 100 / 3;
-  return <span aria-hidden="true" className="card-portrait" style={{ backgroundPosition: x+"% "+y+"%" }} />;
+  const [failed,setFailed] = useState(null);
+  const src = photoOf(player,demo);
+  if (!src || failed===src) return <img className="real-face silhouette" src={CARD.silhouette} alt=""/>;
+  return <img className="real-face" src={src} onError={()=>setFailed(src)} alt=""/>;
 }
 
 export function PlayerCard({ player, team }) {
-  const { portrait, stats, average } = cardFor(player);
-  const labels = player.position === "arquero" ? ["EST","MAN","SAQ","REF","VEL","POS"] : ["RIT","TIR","PAS","REG","DEF","FÍS"];
-  const [first,last] = cardLines(player);
-  return <article className="pacific-card" aria-label={"Carta de "+player.name+" · "+team}>
-    <div className="gold-face"><Portrait player={player} index={portrait} /></div>
-    <div className="gold-rating">{average}<small>{positions[player.position]}</small>
-      <img src="/club.png" alt="Fútbol 2.0 SUD"/></div>
-    <svg className="gold-name" viewBox="0 0 200 49" role="img" aria-label={player.name}>
-      {last && <text x="100" y="17" fontSize="19" textAnchor="middle" textLength={first.length>14 ? 186 : undefined} lengthAdjust="spacingAndGlyphs">{first}</text>}
-      <text x="100" y={last ? 42 : 34} textAnchor="middle" textLength={(last||first).length > 10 ? 186 : undefined} lengthAdjust="spacingAndGlyphs">{last||first}</text>
+  const {numbers,words,stats,average}=cardLettering(player);
+  const description=stats.map(({label,value})=>label+" "+value).join(", ");
+  const {face,club,width,height}=CARD;
+  return <article className="pacific-card" aria-label={`Carta de ${player.name} · ${positionLabel(player.position)} · ${team} · Media ${average} · ${description}`}>
+    <img className="card-foil" src={CARD.foil} alt=""/>
+    <div className="gold-face" style={{left:face.x/width*100+"%",bottom:(height-face.y-face.size)/height*100+"%",width:face.size/width*100+"%"}}>
+      <Portrait player={player}/>
+    </div>
+    <svg className="gold-type" viewBox={`0 0 ${width} ${height}`} fill={CARD.color} aria-hidden="true">
+      <image href="/club.webp" x={club.x} y={club.y} width={club.size} height={club.size}/>
+      {numbers.map(({path,x,y,sx,sy},i)=>
+        <path key={i} d={path} transform={`translate(${x} ${y}) scale(${sx} ${sy})`} fillRule="evenodd"/>)}
+      {words.map(({text,x,y,size,width,weight},i)=>
+        <text key={i} x={x} y={y} fontSize={size} fontWeight={weight} textAnchor="middle"
+          textLength={width} lengthAdjust="spacingAndGlyphs">{text}</text>)}
     </svg>
-    <dl className="gold-stats">{stats.map(({label,value},i)=><div key={label}>
-      <dt title={label}>{labels[i]}</dt><dd>{value}</dd></div>)}</dl>
-    <span className="flag-cl" aria-label="Chile">★</span>
   </article>;
 }
 
-export function SealedPack() {
+export function SealedPack({title=eventTitle}) {
   return <div aria-hidden="true" className="sealed-pack">
     <div className="pack-tear" />
-    <div className="pack-art"><Mountain size={43} strokeWidth={1.15} /><b>{eventTitle}</b></div>
+    <div className="pack-art">
+      <img src="/club.webp" alt=""/>
+      <b className={title.length>30?"pack-long":""}>{title}</b>
+      <small>Arica · Chile</small>
+    </div>
   </div>;
 }

@@ -44,7 +44,7 @@
   margin: 7px 0;
   overflow-wrap: anywhere;
 }
-.pack-copy p { color: #d8e6fa; }
+.pack-copy p { color: #d8e6fa; text-wrap:balance; }
 .pack-open { margin-top: 18px; padding-inline: 16px; }
 .pack-display {
   min-height: 296px;
@@ -76,8 +76,13 @@
   overflow: hidden;
   transform: rotate(5deg);
   clip-path: polygon(0 2%, 11% 0, 21% 2%, 31% 0, 41% 2%, 51% 0, 61% 2%, 71% 0, 81% 2%, 91% 0, 100% 2%, 100% 98%, 88% 100%, 78% 98%, 68% 100%, 58% 98%, 48% 100%, 38% 98%, 28% 100%, 18% 98%, 8% 100%, 0 98%);
-  border-inline: 3px solid #b4fcff;
-  background: linear-gradient(118deg,#16273c 2%,#58cbd3 5%,#1e455f 10%,#19223f 29%,#334188 39%,#bff9ed 40%,#7d8cfa 43%,#314268 48%,#211f44 61%,#7a8df7 82%,#c3e6ff 86%,#3a455f 92%,#89b7cd 100%);
+  border-inline: 2px solid #e5d4a3;
+  background:
+    linear-gradient(95deg,#ffdd8e4a,transparent 11% 82%,#fff4c148 94%,#100a2075),
+    linear-gradient(118deg,#102343 19%,#b68946 19.2%,#f9efbe 20%,#84683f 21%,#0c1627 21.2% 72%,#fffeda 72.2%,#b6833b 73%,#0a1628 73.5% 74.5%,#f9dc9e 74.6%,#bc853a 78%,#0e1c34 78.4%),
+    #112136;
+  box-shadow:inset 0 0 0 2px #ebd79355,inset 0 0 30px #080810;
+  container-type:inline-size;
 }
 .sealed-pack::before, .sealed-pack::after {
   content: "";
@@ -96,10 +101,18 @@
   width: 100%;
   color: #f2f8ff;
   padding: 12px;
-  background: linear-gradient(110deg,#112d41c9,#1a1c41cb);
+  background:transparent;
   transform: skewY(-7deg);
 }
-.pack-art b { font: italic 800 22px/1 var(--heading); text-align:center; text-wrap:balance; text-transform:uppercase; }
+.pack-art b { font: italic 800 15cqw/.98 var(--heading); text-align:center; text-wrap:balance; text-transform:uppercase; color:#fff6d8; text-shadow:0 2px 5px #000; overflow-wrap:anywhere;max-width:100%}
+.pack-art b.pack-long {font-size:10cqw;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.pack-art img{width:48cqw;filter:drop-shadow(0 3px 4px #02060f88)}
+.pack-art small{color:#ffd883;text-transform:uppercase;font-size:6cqw;letter-spacing:.16em;margin-top:3px;font-weight:800;background:#0e162a;padding:2px 4px}
+.pack-art::after{content:"";position:absolute;inset:-25% -5%;background:linear-gradient(106deg,transparent 38%,#fff5cf36 45%,transparent 52%) 130% center/270% 100%;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .pack-display:not(.is-opening)>.sealed-pack .pack-art::after{animation:foil-pass 5s .3s ease-in-out 2}
+}
+@keyframes foil-pass{0%{background-position:115% center}45%,100%{background-position:-20% center}}
 .pack-tear { position:absolute; inset:16px 0 auto; height:2px; background:#d2fbff; opacity:.7; }
 .is-opening .sealed-pack { animation: pack-unseal 1s ease-in both; }
 .is-opening .pack-tear { animation: pack-tear .8s both; }
@@ -118,15 +131,7 @@
   background:#edda9b; border-radius:40%;
   animation: card-spark .86s ease-out both;
 }
-.card-portrait {
-  display:block;
-  aspect-ratio:1;
-  background-image:url("/retratos-arica.webp");
-  background-size:400% 400%;
-  background-repeat:no-repeat;
-}
 .player-dot.avatar-button { overflow:hidden; padding:0; width:28px; height:28px; border:1px solid #9cacac; }
-.avatar-button .card-portrait { width:100%; }
 .card-dialog {
   padding:0; border:0; background:transparent; overflow:visible;
   max-width:calc(100vw - 22px); max-height:95dvh;
@@ -208,7 +213,7 @@
 .scene-topline > span:last-child { font-variant-numeric: tabular-nums; }
 .draw-indicator { height: 7px; width: 7px; background: var(--accent); border-radius: 50%; }
 .scene-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
-.scene-actions .pack-open { margin: 0; }
+.scene-actions .pack-open { margin:0;min-height:48px;font-size:16px;font-weight:800;padding-inline:20px; }
 .scene-actions .secondary { background: #15253c; }
 .featured-lineup { align-self: center; width: 100%; max-width: 750px; margin: auto; }
 .featured-lineup header { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:8px; }
@@ -282,7 +287,12 @@
 @media (max-width:480px) {
   .pack-stage.reveal {grid-template-rows:auto minmax(275px,auto) auto;row-gap:6px}
   .scene-topline {padding-bottom:5px}
-  .scene-actions > button {min-height:40px}
+  .scene-actions > button {min-height:46px}
+  .scene-actions .pack-open{font-size:15px;padding-inline:8px}
+  .scene-topline{font-size:12px}
+  .pack-stage .pack-copy small{font-size:11px}
+  .pack-stage .pack-copy p{font-size:14px}
+  .pack-stage .pack-copy h3{font-size:clamp(25px,7.5vw,38px)}
   .scene-actions .pack-open {flex:1}
   .featured-lineup .pitch {padding:6px}
   .featured-lineup .position-label {width:35px;font-size:8px}

@@ -235,7 +235,7 @@
   animation:wheel-bloom .85s ease-out both;
 }
 .wheel-card {
-  width:66%;
+  width:61%;
   filter:drop-shadow(0 15px 16px #040612a8);
   animation:wheel-card-in .72s cubic-bezier(.18,.75,.24,1) both;
 }

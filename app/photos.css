@@ -1,6 +1,6 @@
 .photo-panel,.photo-upload{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:16px;overflow:hidden}
 .photo-heading{display:flex;align-items:center;gap:10px;color:var(--text);background:transparent;border:none;width:100%;padding:13px 16px;font-weight:700;text-align:left}
-.photo-heading svg,.photo-heading b,.photo-upload small{color:var(--accent)}
+.photo-heading svg,.photo-heading b,.photo-upload>small{color:var(--accent)}
 .photo-heading span,.photo-row small,.photo-body p,.photo-upload p{color:var(--muted);font-size:13px;font-weight:400}
 .photo-heading b{margin-left:auto;font-size:19px}
 .photo-body{padding:0 15px 12px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
@@ -15,6 +15,11 @@
 .photo-row>div:first-child{margin-right:auto;overflow-wrap:anywhere}
 .photo-row small{display:block}
 .photo-review{width:100%;justify-content:center}
+.photo-preview .card-view{width:min(360px,92vw);text-align:center;overflow-wrap:anywhere;color:var(--text)}
+.photo-preview .card-view .pacific-card{margin:0 auto 10px;width:min(300px,76vw,44dvh)}
+.photo-preview p{margin:5px 0 12px;color:var(--muted)}
+.photo-navigation{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.photo-navigation .secondary{padding:8px;font-size:13px;min-height:44px}
 .photo-review img,.photo-upload canvas{width:min(100%,265px);background:linear-gradient(135deg,#fff2af,#d89c30);border-radius:12px}
 .photo-upload{width:min(420px,94vw);margin:4dvh auto;padding:24px;text-align:center}
 .photo-upload,.photo-upload form{display:grid;gap:16px;justify-items:center}

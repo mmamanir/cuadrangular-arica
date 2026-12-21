@@ -67,7 +67,7 @@ export default function PortraitForm({managed,onSaved}) {
     finally {setBusy("");}
   }
   return <div className="photo-upload">
-    {!managed && <img width="74" src="/club.png" alt="Fútbol 2.0 SUD"/>}
+    {!managed && <img width="74" src="/club.webp" alt="Fútbol 2.0 SUD"/>}
     <small>{player?.id ? "DEMO · SOLO EN ESTE NAVEGADOR" : eventTitle}{player && ` · ${positionLabel(player.position)}`}</small>
     {player ? <>
       <h1>{done ? "Foto enviada" : player.name}</h1>
