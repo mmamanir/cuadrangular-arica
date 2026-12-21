@@ -55,3 +55,36 @@ test("solo sugiere nombres completos únicos, ignorando tildes, espacios y mayú
   roster.push({name:"Andrés Mamani",id:4});
   assert.deepEqual(pairSettings({roster}).suggested,[null,null]);
 });
+
+test("turbo prioriza los nombres actuales y separa los bombos antes de empezar",()=>{
+  const rows=DEMO_ROSTER.map(p=>({...p,level:5}));
+  const mids=rows.filter(p=>p.position==="medio");
+  mids[0].name="ANDRES Ignacio Mamani Rivas";
+  mids[1].name="Miguel Mamani Rivas";
+  mids[2].name="Miguel Mamani";
+  const state=makeDraw(rows);
+  const ids=pairSettings(state).suggested;
+  assert.deepEqual(ids,mids.slice(0,2).map(p=>rows.indexOf(p)+1));
+  const configure=(s,players)=>executeDraw(s,false,{type:"configurePair",players},()=>0,"official",{admin:true});
+  const active=configure(state,ids);
+  assert.deepEqual(configure(active,null).roster,state.roster);
+  assert.equal(active.roster.filter((p,i)=>p.pot!==state.roster[i].pot).length,2);
+  const result=executeDraw(active,false,{type:"pickBatch",count:"all"},()=>0,"official");
+  const pair=result.picks.filter(p=>ids.includes(p.id));
+  assert.equal(pair.length,2);
+  assert.equal(pair[0].team,pair[1].team);
+  mids[3].name="Miguel Mamani Rivas";
+  assert.equal(pairSettings(makeDraw(rows)).suggested[1],null);
+});
+
+test("la edad opcional desempata niveles dentro de cada posición",()=>{
+  const rows=DEMO_ROSTER.map(p=>({...p,level:5}));
+  const mids=rows.filter(p=>p.position==="medio");
+  Object.assign(mids[0],{level:6,age:60});
+  Object.assign(mids[1],{age:35});
+  Object.assign(mids[2],{age:20});
+  const sorted=makeDraw(rows).roster.filter(p=>p.position==="medio");
+  assert.deepEqual(sorted.slice(0,4).map(p=>p.age),[60,20,35,undefined]);
+  mids[0].age=-2;
+  assert.throws(()=>makeDraw(rows),/edad/);
+});

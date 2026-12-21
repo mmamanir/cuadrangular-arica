@@ -200,7 +200,7 @@ export function DrawControls({ reviewRoster, cancelReview, practice, state, stag
       {replacing && <RosterControl state={state} execute={execute} reviewRoster={reviewRoster} cancelReview={cancelReview} busy={busy} upload={upload}/>}
     </details>}
     {draft ? <div className="control-body"><strong>Nómina oficial en borrador</strong>
-      <details><summary>Revisar los {state.roster.length} jugadores</summary><ol>{state.roster.map(p=><li key={p.id}>{p.name} · {positionLabel(p.position)} · Nivel {p.level}</li>)}</ol></details>
+      <details><summary>Revisar los {state.roster.length} jugadores</summary><ol>{state.roster.map(p=><li key={p.id}>{p.name} · {positionLabel(p.position)} · Nivel {p.level}{p.age && ` · ${p.age} años`}</li>)}</ol></details>
       <button className="primary" disabled={busy} onClick={()=>{if(confirm("¿Confirmar estos jugadores, posiciones y niveles para el sorteo oficial?"))execute({type:"confirm"})}}>Confirmar nómina oficial</button>
     </div> : state.done ? <p>El torneo está cerrado.{!demo && !practice && !state.isAdmin && " Solo el administrador puede reabrirlo."}</p> : <>
       {stage === "roster" && <RosterControl state={state} execute={execute} reviewRoster={reviewRoster} cancelReview={cancelReview} busy={busy} upload={upload} />}

@@ -13,6 +13,7 @@ export function RosterEntry({rows,busy,execute,upload}) {
     event.preventDefault();
     const form=new FormData(event.currentTarget);
     const updated={name:form.get("name").trim(),position:form.get("position"),level:Number(form.get("level"))};
+    if (form.get("age")) updated.age=Number(form.get("age"));
     const next=editing===null ? [...rows,updated] : rows.map((row,index)=>index===editing ? updated : row);
     execute({type:"saveRosterDraft",rows:next});
   }
@@ -27,6 +28,7 @@ export function RosterEntry({rows,busy,execute,upload}) {
       <label>Posición<select name="position" defaultValue={player?.position ?? available[0]?.id}>
         {available.map(({id,label})=><option key={id} value={id}>{label}</option>)}
       </select></label>
+      <label>Edad (opcional)<input name="age" type="number" inputMode="numeric" min="1" max="120" defaultValue={player?.age ?? ""}/></label>
       <label>Nivel de juego<select name="level" required defaultValue={player?.level ?? ""}>
         <option value="" disabled>Elige del 1 al 10</option>
         {Array.from({length:10},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}
@@ -36,7 +38,7 @@ export function RosterEntry({rows,busy,execute,upload}) {
     </form>}
     {!!rows.length && <details open={editing!==null || undefined}><summary>Ver y editar jugadores ({rows.length})</summary>
       <ol>{rows.map((row,index)=><li key={index}>
-        <strong>{row.name}</strong><small>{positionLabel(row.position)} · Nivel {row.level}</small>
+        <strong>{row.name}</strong><small>{positionLabel(row.position)} · Nivel {row.level}{row.age && ` · ${row.age} años`}</small>
         <button className="secondary" disabled={busy} onClick={event=>{
           setEditing(index);
           const section=event.currentTarget.closest("section");

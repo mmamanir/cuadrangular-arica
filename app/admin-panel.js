@@ -58,6 +58,7 @@ function PairControl({state,busy,execute,demo=false}) {
       execute({type,players:new FormData(event.currentTarget).getAll("player").map(Number)});
     }}>
       {!!missing.length && <p>Revisa la selección. Falta una coincidencia única para {missing.join(" y ")}.</p>}
+      {!demo && !state.picks.length && <p>Si ambos están en el mismo bombo, se intercambiará uno con el jugador de nivel más cercano de un bombo contiguo de su posición. Los niveles se mantienen.</p>}
       {references.map((name,index)=><label key={name}>Ficha de {name}
         <select required name="player" defaultValue={selected[index] ?? ""}>
           <option value="">Selecciona un jugador</option>
