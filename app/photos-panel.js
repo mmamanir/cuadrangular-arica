@@ -24,7 +24,7 @@ export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
     setUpload(null);
     setReview(upload.player);
     setMessage("Foto guardada. Ya está lista para la carta y la cancha.");
-    try {await reload();await refreshDraw();}
+    try {await refreshDraw();}
     catch(e){setMessage(e.message)}
   }
   function loadDemo() {
@@ -38,14 +38,9 @@ export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
     window.addEventListener("storage",loadDemo);
     return ()=>window.removeEventListener("storage",loadDemo);
   },[demo]);
-  async function reload(){
-    const data = await photoRequest();
-    if (data.scope !== scope) return refreshDraw();
-    setRows(data.rows);
-  }
   useEffect(()=>{
-    if (!demo) reload().catch(e=>setMessage(e.message));
-  },[open,scope,demo]);
+    if (!demo) setRows(state.preparation?.photoRows ?? []);
+  },[demo,state.preparation?.photoRows]);
   async function change(action,player,row) {
     if (action==="remove" && !confirm("¿Eliminar la foto o invalidar el enlace de este jugador?")) return;
     setBusy(true);setMessage("");
@@ -58,8 +53,7 @@ export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
       } else {
         const result = await photoRequest({action,player,scope,version:row?.version});
         if (action === "batch") setMessage(result.created+" enlaces creados.");
-        if (!["invite","batch"].includes(action)) await refreshDraw();
-        if (action !== "initialize") await reload();
+        await refreshDraw();
       }
       setReview(null);
     } catch(e) {setMessage(e.message);}
@@ -71,7 +65,10 @@ export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
       {upload && <><button type="button" className="secondary" onClick={()=>setUpload(null)}>Cerrar</button>
         <PortraitForm managed={upload} onSaved={saved}/></>}
     </dialog>
-    <button className="photo-heading" aria-expanded={open} onClick={()=>setOpen(!open)}>
+    <button className="photo-heading" aria-expanded={open} onClick={()=>{
+      if (!open && !demo) refreshDraw().catch(e=>setMessage(e.message));
+      setOpen(!open);
+    }}>
       <Camera size={18}/> Fotografías <span>{count} / {state.roster.length} con foto</span><b>{open?"−":"+"}</b>
     </button>
     {open && <div className="photo-body">
@@ -80,7 +77,11 @@ export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
       {message && <p role="status">{message}</p>}
       {!demo && !scope ? <button className="primary" disabled={busy} onClick={()=>change("initialize")}>Habilitar fotos para esta nómina</button> :
       <><div className="photo-actions">{!demo && rows.length < state.roster.length && <button className="primary" disabled={busy} onClick={()=>change("batch")}>Crear enlaces faltantes</button>}<input type="search" placeholder="Buscar jugador" aria-label="Buscar jugador" value={filter} onChange={e=>setFilter(e.target.value)}/>
-        <button className="secondary" onClick={()=>{setMessage("");if(demo) loadDemo();else Promise.all([reload(),refreshDraw()]).catch(e=>setMessage(e.message));}}>Actualizar</button></div>
+        <button className="secondary" disabled={busy} onClick={async()=>{
+          setBusy(true);setMessage("");
+          try {if(demo) loadDemo();else await refreshDraw();setMessage("Fotografías actualizadas.");}
+          catch(e){setMessage(e.message)} finally {setBusy(false)}
+        }}>Actualizar fotografías</button></div>
 
       <div className="photo-list">{state.roster.filter(p=>p.name.toLowerCase().includes(filter.toLowerCase())).map(p=>{
         const row=rows.find(r=>r.player===p.id);

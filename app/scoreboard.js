@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Clock3, Goal, Shirt, Trophy, UsersRound, X } from "lucide-react";
 import { COLORS, POSITIONS, TEAM_IDS, fixtureTeams, teamName } from "../lib/tournament";
-import { cardFor } from "../lib/player-card";
+import { cardFor, cardLines } from "../lib/player-card";
 import { PlayerCard, Portrait } from "./player-card";
+import { TeamAnalysis } from "./team-analysis";
 import { eventTitle } from "../lib/event";
 
 const ROW_LABELS = ["ARCO", "DEFENSA", "MEDIO", "ATAQUE"];
@@ -22,7 +23,7 @@ export function TeamPitch({ picks, highlight, onView }) {
             {player && onView ? <button type="button" className="player-dot avatar-button" onClick={() => onView(player.id)}
               aria-label={`Ver carta de ${player.name}`}>{portrait}</button>
               : <span className={`player-dot${player ? " avatar-button" : ""}`} aria-hidden="true">{portrait || "–"}</span>}
-            <span className="player-name">{player?.name}</span>
+            <span className="player-name">{player && cardLines(player).map((line,i)=>line && <span key={i}>{line}</span>)}</span>
           </div>;
         })}
       </div>
@@ -31,7 +32,7 @@ export function TeamPitch({ picks, highlight, onView }) {
 }
 
 
-export function TeamsBoard({ state, reveal }) {
+export function TeamsBoard({ state, reveal, initialStats, practice, demo }) {
   const [viewing, setViewing] = useState(null);
   const dialog = useRef(null);
   const selected = state.picks.find((pick) => pick.id === viewing);
@@ -39,7 +40,7 @@ export function TeamsBoard({ state, reveal }) {
     if (selected && !dialog.current.open) dialog.current.showModal();
     if (!selected && dialog.current.open) dialog.current.close();
   }, [selected]);
-  return <div className="team-grid">
+  return <>
     <dialog className="card-dialog" ref={dialog} aria-label="Carta de jugador"
       onClose={() => setViewing(null)} onClick={(event) => { if (event.target === dialog.current) dialog.current.close(); }}>
       {selected && <div className="card-view">
@@ -47,7 +48,9 @@ export function TeamsBoard({ state, reveal }) {
         <PlayerCard player={selected} team={teamName(state, selected.team)} />
       </div>}
     </dialog>
-    {TEAM_IDS.map((team) => {
+    <TeamAnalysis state={state} view={setViewing} initialStats={initialStats} practice={practice} demo={demo}>
+    {(open,teams)=><div className="team-grid">
+    {(teams?.map(t=>t.id) ?? TEAM_IDS).map((team) => {
       const picks = state.picks.filter((pick) => pick.team === team);
       const color = COLORS.find((color) => color.id === state.colors[team]);
       const newKit = reveal?.type === "kit" && reveal.team === team;
@@ -58,9 +61,18 @@ export function TeamsBoard({ state, reveal }) {
           <span className="team-count">{picks.length}<span> / 11</span></span>
         </header>
         <TeamPitch picks={picks} highlight={reveal?.player} onView={setViewing} />
+        {open && <button className="ta-open" onClick={()=>open(team)}>
+          Ver estadísticas <b>{teams.find(t=>t.id===team).rating?.toLocaleString("es-CL") ?? "—"} GRL</b>
+        </button>}
+        {!open && teams && <div className="ta-roster">{picks.map(p=><div key={p.id}>
+          <button onClick={()=>setViewing(p.id)}>{p.name}</button>
+          {p.level!=null && <small>Nivel {p.level}</small>}
+          <b>{cardFor(p).average}</b></div>)}</div>}
       </article>;
     })}
-  </div>;
+    </div>}
+    </TeamAnalysis>
+  </>;
 }
 
 import { MATCH_LABELS } from "../lib/organizer-summary";

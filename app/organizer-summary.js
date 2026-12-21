@@ -1,18 +1,19 @@
 import { useEffect,useState } from "react";
-import { ClipboardList,Copy,MessageCircle } from "lucide-react";
+import { ClipboardList,Copy,MessageCircle,RefreshCw } from "lucide-react";
 import { positionLabel } from "../lib/tournament";
 import { preparationLists,teamMessage } from "../lib/organizer-summary";
 import { invitation,playerAccessUrl,players } from "./accounts-panel";
 
 const labels={
-  roster:"En nómina",accounts:"Con usuario",missingAccounts:"Sin usuario",
-  entered:"Ya ingresaron",awaitingLogin:"Esperan primer ingreso",missingPhotos:"Fotos pendientes",names:"Nombres por revisar"
+  roster:"En nómina",accounts:"Con usuario",
+  entered:"Ya ingresaron",awaitingLogin:"Esperan primer ingreso",photos:"Fotos ingresadas"
 };
 
-export function PreparationPanel({state,practice,busy,refresh,onAccountsChange,execute}) {
+export function PreparationPanel({state,practice,busy,refresh,onAccountsChange}) {
   const [selected,select]=useState(null);
   const [contact,setContact]=useState(null);
   const [working,setWorking]=useState(false);
+  const [refreshing,setRefreshing]=useState(false);
   const [error,setError]=useState("");
   useEffect(()=>{
     if (!contact) return;
@@ -29,7 +30,11 @@ export function PreparationPanel({state,practice,busy,refresh,onAccountsChange,e
   }
   return <section className="photo-panel preparation" aria-label="Pendientes del sorteo">
     <div className="prep-heading"><h2><ClipboardList size={20}/> Pendientes</h2>
-      <small>Nómina · {rosterStatus}</small><button className="secondary" disabled={disabled} onClick={()=>run(refresh)}>Actualizar</button></div>
+      <small>Nómina · {rosterStatus}</small><button className="primary" disabled={disabled} onClick={()=>run(async()=>{
+        setRefreshing(true);
+        try {await refresh()} finally {setRefreshing(false)}
+      })}><RefreshCw size={18}/>{refreshing?"Actualizando…":"Actualizar todo"}</button></div>
+    <p>Trae los últimos cambios de la nómina, usuarios, fotos, equipos y partidos. No necesitas recargar la página.</p>
     <div className="prep-counts">{Object.entries(labels).map(([key,label])=>
       <button type="button" key={key} aria-pressed={selected===key} aria-controls="prep-list" disabled={working}
         onClick={()=>{select(selected===key?null:key);setContact(null);setError("")}}>
@@ -46,11 +51,6 @@ export function PreparationPanel({state,practice,busy,refresh,onAccountsChange,e
         })}>Generar los {lists.missingAccounts.length} usuarios faltantes</button>}
       <ul className="photo-list">{lists[selected].map(person=><li key={person.id} className="photo-row">
         <div><strong>{person.name}</strong><small>Ficha {person.id} · {positionLabel(person.position)}</small></div>
-        {selected==="names" && <div className="photo-actions">
-          <span>Solicita «{state.nameRequests[person.id]}»</span>
-          <button className="secondary" disabled={disabled} onClick={()=>execute({type:"rename",player:person.id,name:state.nameRequests[person.id]})}>Aprobar</button>
-          <button className="secondary" disabled={disabled} onClick={()=>execute({type:"rejectName",player:person.id})}>Rechazar</button>
-        </div>}
         {accounts.has(person.id) && (contact?.id===person.id ?
           <a className="primary" target="_blank" rel="noopener noreferrer" href={contact.href}>Abrir WhatsApp</a> :
           <button className="secondary" disabled={disabled} onClick={()=>run(async()=>{

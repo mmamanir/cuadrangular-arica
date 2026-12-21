@@ -28,12 +28,17 @@ function privileges(session) {
   const email=session?.user?.email;
   const adminEmail=process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const organizerEmail=process.env.ORGANIZER_EMAIL?.trim().toLowerCase();
-  return {email,admin:Boolean(adminEmail && adminEmail!==organizerEmail && adminEmail===email?.toLowerCase())};
+  return {email,organizer:Boolean(organizerEmail && organizerEmail===email?.toLowerCase()),
+    admin:Boolean(adminEmail && adminEmail!==organizerEmail && adminEmail===email?.toLowerCase())};
 }
 
 function adminPanel(request,session) {
   const requested = new URL(request.url).searchParams.get("admin") === "1";
-  if (requested && !privileges(session).admin) {
+  const {admin,organizer}=privileges(session);
+  if (session && !admin && !organizer) {
+    throw new AdministratorRequired("Esta cuenta no puede organizar el sorteo.");
+  }
+  if (requested && !admin) {
     throw new AdministratorRequired("Esta sección requiere la cuenta de administrador. Ingresa con esa cuenta para continuar.");
   }
   return requested;
@@ -59,12 +64,15 @@ function practiceMode(request) {
 }
 
 async function organizerView(state,practice,session,stored,dashboard) {
-  const [accounts,portraits]=state.photoScope ? await Promise.all([
-    listAccounts(state.photoScope),photos(state.photoScope)
+  const [accounts,rows]=state.photoScope ? await Promise.all([
+    listAccounts(state.photoScope),photos(state.photoScope,true)
   ]) : [[],[]];
   const active=new Set(state.roster.map(player=>player.id));
+  const photoRows=rows.filter(row=>active.has(row.player));
+  const portraits=photoRows.filter(row=>row.status==="ready");
   const preparation={
-    accounts:accounts.filter(row=>active.has(row.player)).map(({player,accessed})=>({player,accessed:Boolean(accessed)})),
+    accounts:accounts.filter(row=>active.has(row.player)),
+    photoRows,
     portraits:portraits.filter(row=>active.has(row.player)).map(row=>row.player)
   };
   const pair=environment(stored,practice).pair;

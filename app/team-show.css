@@ -16,14 +16,7 @@
 .show-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
 .team-summary .team-card {animation:show-arrive .45s both}
 .team-summary .team-card:nth-of-type(even) {animation-delay:.1s}
-.team-stats {padding:14px;background:var(--panel);border-radius:10px;margin-top:12px}
-.team-stats summary {cursor:pointer;font-weight:700}
-.team-stats table {width:100%;text-align:center;font-size:clamp(11px,2vw,14px);margin-top:12px}
-.team-stats th:first-child {text-align:left}
-.team-stats meter {display:block;width:90%;margin:auto;animation:show-bar .65s both;transform-origin:left}
-.team-stats td {width:17%;padding-block:4px}
 .team-card:has(.kit-revealed) .player-dot {animation:kit-change .75s both}
 .team-card .kit-revealed svg,.team-card .kit.assigned svg {fill:var(--team-color);stroke:#fff}
 @keyframes kit-change {50% {transform:scale(1.22);box-shadow:0 0 15px var(--team-color)}}
 @keyframes show-arrive {from{opacity:0;transform:translateY(15px) scale(.96)}}
-@keyframes show-bar {from{transform:scaleX(0)}}

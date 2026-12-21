@@ -1,5 +1,5 @@
 import { Mountain } from "lucide-react";
-import { cardFor } from "../lib/player-card";
+import { cardFor, cardLines } from "../lib/player-card";
 import { eventTitle } from "../lib/event";
 import { useContext, createContext } from "react";
 
@@ -20,13 +20,14 @@ export function Portrait({ index, player }) {
 export function PlayerCard({ player, team }) {
   const { portrait, stats, average } = cardFor(player);
   const labels = player.position === "arquero" ? ["EST","MAN","SAQ","REF","VEL","POS"] : ["RIT","TIR","PAS","REG","DEF","FÍS"];
-  const name = player.name.length > 24 ? player.name.split(" ").map((part,i,a)=>i===0 || i===a.length-1 ? part : "").filter(Boolean).join(" ") : player.name;
+  const [first,last] = cardLines(player);
   return <article className="pacific-card" aria-label={"Carta de "+player.name+" · "+team}>
     <div className="gold-face"><Portrait player={player} index={portrait} /></div>
     <div className="gold-rating">{average}<small>{positions[player.position]}</small>
       <img src="/club.png" alt="Fútbol 2.0 SUD"/></div>
-    <svg className="gold-name" viewBox="0 0 200 30" role="img" aria-label={player.name}>
-      <text x="100" y="24" textAnchor="middle" textLength={name.length > 14 ? 180 : undefined} lengthAdjust="spacingAndGlyphs">{name}</text>
+    <svg className="gold-name" viewBox="0 0 200 49" role="img" aria-label={player.name}>
+      {last && <text x="100" y="17" fontSize="19" textAnchor="middle" textLength={first.length>14 ? 186 : undefined} lengthAdjust="spacingAndGlyphs">{first}</text>}
+      <text x="100" y={last ? 42 : 34} textAnchor="middle" textLength={(last||first).length > 10 ? 186 : undefined} lengthAdjust="spacingAndGlyphs">{last||first}</text>
     </svg>
     <dl className="gold-stats">{stats.map(({label,value},i)=><div key={label}>
       <dt title={label}>{labels[i]}</dt><dd>{value}</dd></div>)}</dl>

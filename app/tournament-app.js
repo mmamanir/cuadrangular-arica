@@ -6,7 +6,8 @@ import { EventHeading } from "./event-title";
 import { PreparationPanel,CopyTeams } from "./organizer-summary";
 import { eventTitle } from "../lib/event";
 import { PhotosPanel } from "./photos-panel";
-import { DemoPhotos } from "./player-card";
+import { DemoPhotos, PlayerCard } from "./player-card";
+import { cardLines } from "../lib/player-card";
 import Link from "next/link";
 import { ArrowDownToLine, Check, Radio, Share2, ShieldCheck, Sparkles } from "lucide-react";
 import { DEMO_ROSTER } from "../lib/demo-roster";
@@ -35,17 +36,44 @@ function restoreDemo() {
   return { ...upgrade(saved), history: saved.history.map(upgrade) };
 }
 
+function CardEditor({player,execute,busy}) {
+  const [name,setName]=useState(player.cardName || "");
+  const cardName=name.trim().replace(/\s+/g," ");
+  return <form className="card-editor" onSubmit={e=>{
+    e.preventDefault();
+    execute({type:"cardName",player:player.id,name:cardName});
+  }}>
+    <PlayerCard player={{...player,cardName}} team="Vista previa"/>
+    <div>
+      <label>Nombre en la carta de {player.name}
+        <input value={name} maxLength={42} onChange={e=>setName(e.target.value)}
+          placeholder={cardLines({...player,cardName:null}).join(" ")}/>
+      </label>
+      <p>Vacío usa el nombre automático. El nombre registrado se conserva.</p>
+      {!player.team && <p>Los atributos de la vista previa son ilustrativos hasta el sorteo.</p>}
+      <button className="secondary" type="button" onClick={()=>setName("")}>Automático</button>
+      <button className="primary" disabled={busy || cardName===(player.cardName||"")}>Guardar carta</button>
+    </div>
+  </form>;
+}
+
 function NameCorrections({state,execute,busy}) {
+  const [editing,setEditing]=useState(null);
   const pending=Object.keys(state.nameRequests || {}).length;
-  return <details className="photo-panel"><summary className="photo-heading">Corregir nombres {pending>0 && `(${pending} pendientes)`}</summary>
+  return <details className="photo-panel"><summary className="photo-heading">Corregir nombres y cartas {pending>0 && `(${pending} pendientes)`}</summary>
     <div className="photo-body"><div className="photo-list">{state.roster.map(p=>{
       const requested=state.nameRequests?.[p.id];
-      return <form className="photo-row" key={p.id+":"+p.name+":"+requested} onSubmit={e=>{
+      return <div key={p.id+":"+p.name+":"+requested}><form className="photo-row" onSubmit={e=>{
         e.preventDefault();execute({type:"rename",player:p.id,name:new FormData(e.currentTarget).get("name")});
       }}><label>{p.name} · #{p.id}{requested && " · Solicitud pendiente"} <input name="name" required maxLength={80} defaultValue={requested || p.name}/></label>
         <button disabled={busy} className="secondary">{requested?"Aprobar corrección":"Guardar nombre"}</button>
         {requested && <button disabled={busy} type="button" className="secondary" onClick={()=>execute({type:"rejectName",player:p.id})}>Rechazar</button>}
-      </form>;
+        <button type="button" className="secondary" aria-expanded={editing===p.id} onClick={()=>setEditing(editing===p.id ? null : p.id)}>
+          {editing===p.id ? "Cerrar vista previa" : "Carta · "+cardLines(p).join(" ")}
+        </button>
+      </form>
+      {editing===p.id && <CardEditor key={p.cardName || "auto"} player={state.picks.find(person=>person.id===p.id) || p} execute={execute} busy={busy}/>}
+      </div>;
     })}</div></div></details>;
 }
 
@@ -284,6 +312,18 @@ export function TournamentApp({ mode, practice = false }) {
     }
   }
 
+  function refreshAll() {
+    return perform(async()=>{
+      await refreshDraw();
+      setNotice("Todo actualizado a las "+new Date().toLocaleTimeString("es-CL"));
+    });
+  }
+
+  async function refreshDraw() {
+    const data=await request(privateUrl);
+    update(data);
+  }
+
   function execute(command) {
     const spin = command.type === "pick" && presentation !== "wheel" && command.id == null
       && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -430,7 +470,7 @@ export function TournamentApp({ mode, practice = false }) {
       {!ready ? <p role="status" className="loading">Cargando torneo…</p>
         : !demo && !live && !signedIn ? <Login practice={practice} dashboard={dashboard} onLogin={login} busy={busy} />
         : dashboard ? <AdminPanel state={state} busy={busy} execute={execute}
-            refresh={()=>perform(async()=>update(await request(privateUrl)))}>
+            refresh={refreshAll}>
             {!!state.roster.length && <NameCorrections state={state} execute={execute} busy={busy}/>}
           </AdminPanel>
         : <>
@@ -442,10 +482,10 @@ export function TournamentApp({ mode, practice = false }) {
           </ol>
           {signedIn && !!state.roster.length && !state.photoScope && <p className="message">Abre Fotografías y habilita esta nómina para generar usuarios.</p>}
           {signedIn && state.preparation && <PreparationPanel key={"preparation-"+state.photoScope} state={state} practice={practice} busy={busy}
-            refresh={()=>perform(async()=>update(await request(privateUrl)))} execute={execute} onAccountsChange={onAccountsChange}/>}
+            refresh={refreshAll} onAccountsChange={onAccountsChange}/>}
           {signedIn && state.roster.length>0 && <NameCorrections state={state} execute={execute} busy={busy}/>}
-          {signedIn && state.photoScope && <AccountsPanel key={"accounts-"+state.photoScope} state={state} onAccountsChange={onAccountsChange}/>}
-          {!live && !!state.roster.length && <PhotosPanel demo={demo} state={state} onPhotos={setPhotos} refreshDraw={async()=>update(await request(privateUrl))} />}
+          {signedIn && state.photoScope && <AccountsPanel key={"accounts-"+state.photoScope} state={state} refresh={refreshAll} onAccountsChange={onAccountsChange}/>}
+          {!live && !!state.roster.length && <PhotosPanel demo={demo} state={state} onPhotos={setPhotos} refreshDraw={refreshDraw} />}
           <DemoPhotos.Provider value={demo ? photos : null}>
           {batch && <QuickDrawShow key={batch.key} state={batch.state} start={batch.start} mode={drawMode} onFinish={finishBatch} onSkip={()=>{
             if (!live && closing) execute({type:"finishBatch"});
@@ -453,7 +493,7 @@ export function TournamentApp({ mode, practice = false }) {
           }}/>}
           <div className={live ? "workspace public-workspace" : "workspace"}>
             <div className="board">
-              {closing ? (!batch && <TeamShow state={state} live={live} practice={practice} busy={busy} execute={execute} offset={clockOffset.current}/>) : <>
+              {closing ? (!batch && <TeamShow state={state} live={live} practice={practice} demo={demo} busy={busy} execute={execute} offset={clockOffset.current}/>) : <>
               <div className="board-meter">
                 <BoardHeading total={TOTAL} assigned={visibleState.picks.length} />
                 <div className="progress" aria-hidden><i style={{ width: `${visibleState.picks.length / TOTAL * 100}%` }} /></div>
@@ -469,7 +509,7 @@ export function TournamentApp({ mode, practice = false }) {
                 openPack={!live && (demo || practice || state.confirmed) && stage === "players" ? () => execute({ type: "pick" }) : undefined} />}
               {!live && presentation!=="wheel" && (demo || practice || state.confirmed) && stage === "players" &&
                 <QuickDrawButtons assigned={state.picks.length} mode={drawMode} busy={busy} execute={execute}/>}
-              <TeamsBoard state={visibleState} reveal={drawing || wheelRevealing ? null : reveal} />
+              <TeamsBoard state={visibleState} practice={practice} demo={demo} reveal={drawing || wheelRevealing ? null : reveal} />
               </>}
             </div>
             {!live && <DrawControls closing={closing} practice={practice} state={visibleState} stage={stageOf(visibleState)} demo={demo} busy={busy || wheelRevealing} reviewRoster={reviewRoster} cancelReview={()=>setReviewRoster(null)} execute={execute} upload={upload} reset={() => {

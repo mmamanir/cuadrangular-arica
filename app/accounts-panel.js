@@ -22,20 +22,14 @@ export function invitation(person,url){
     url,"El enlace es personal y dura 7 días. No lo reenvíes."].join("\n");
 }
 
-export function AccountsPanel({state,onAccountsChange}) {
-  const [accounts,setAccounts]=useState([]);
+export function AccountsPanel({state,onAccountsChange,refresh}) {
+  const accounts=state.preparation.accounts;
   const [detail,setDetail]=useState(null);
   const [filter,setFilter]=useState("");
   const [open,setOpen]=useState(false);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const scope=state.photoScope;
-  useEffect(()=>{
-    let active=true;
-    players(null,true).then(data=>{if(active && data.scope===scope)setAccounts(data.accounts);})
-      .catch(e=>{if(active)setMessage(e.message)});
-    return ()=>{active=false};
-  },[scope,open,state.preparation]);
   useEffect(()=>{
     if (!detail) return;
     const timer=setTimeout(()=>setDetail(null),90000);
@@ -74,7 +68,6 @@ export function AccountsPanel({state,onAccountsChange}) {
     setBusy(true);setMessage("");setDetail(null);
     try{
       const result=await players({scope,action:player?"reset":"generate",player:player?.id});
-      setAccounts(result.accounts);
       onAccountsChange(result.accounts);
       if(player) {
         const code=(await players({action:"reveal",scope,player:player.id})).password;
@@ -85,7 +78,7 @@ export function AccountsPanel({state,onAccountsChange}) {
     finally{setBusy(false)}
   }
   return <section className="photo-panel accounts">
-    <button className="photo-heading" aria-expanded={open} disabled={busy} onClick={()=>{setOpen(!open);setDetail(null);setMessage("")}}>
+    <button className="photo-heading" aria-expanded={open} disabled={busy} onClick={()=>{if(!open) refresh();setOpen(!open);setDetail(null);setMessage("")}}>
       <UsersRound size={18}/> Usuarios <span>{accounts.length} / {state.roster.length} creados · {accounts.filter(a=>a.accessed).length} con ingreso</span><b>{open?"−":"+"}</b>
     </button>
     {open && <div className="photo-body">

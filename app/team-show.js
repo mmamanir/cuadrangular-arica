@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FastForward, Shirt } from "lucide-react";
 import { POSITIONS, TEAM_IDS, teamName } from "../lib/tournament";
-import { cardFor } from "../lib/player-card";
 import { PlayerCard } from "./player-card";
 import { TeamsBoard } from "./scoreboard";
 import { CopyTeams } from "./organizer-summary";
@@ -9,24 +8,6 @@ import "./team-show.css";
 
 const TEAM_MS = 4000;
 const CELEBRATION_MS = 3000;
-
-function Statistics({state}) {
-  const rows = [{label:"General"},...POSITIONS];
-  return <details className="team-stats">
-    <summary>Comparar estadísticas de las cartas</summary>
-    <table>
-      <thead><tr><th>Promedio</th>{TEAM_IDS.map(team=><th key={team}>Eq. {team}</th>)}</tr></thead>
-      <tbody>{rows.map(row=><tr key={row.label}>
-        <th scope="row">{row.label}</th>
-        {TEAM_IDS.map(team=>{
-          const players=state.picks.filter(p=>p.team===team && (!row.id || p.position===row.id));
-          const average=Math.round(players.reduce((sum,p)=>sum+cardFor(p).average,0)/players.length);
-          return <td key={team}>{average}<meter min="0" max="99" value={average} aria-label={row.label+" del equipo "+team}/></td>;
-        })}
-      </tr>)}</tbody>
-    </table>
-  </details>;
-}
 
 function Lineup({state,team}) {
   return <div className="show-lineup" key={team}>
@@ -41,7 +22,7 @@ function Lineup({state,team}) {
   </div>;
 }
 
-export function TeamShow({state,live,practice,busy,execute,offset}) {
+export function TeamShow({state,live,practice,demo,busy,execute,offset}) {
   const frame=useRef(null);
   const [now,setNow]=useState(Date.now);
   const [reduced]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -67,8 +48,7 @@ export function TeamShow({state,live,practice,busy,execute,offset}) {
       </button>}
     </div>
     {!live && <CopyTeams state={state} practice={practice}/>}
-    <TeamsBoard state={state}/>
-    <Statistics state={state}/>
+    <TeamsBoard state={state} practice={practice} demo={demo} initialStats/>
   </section>;
   return <section ref={frame} className="team-show" aria-live="polite">
     {index<0 ? <div className="show-celebration">
