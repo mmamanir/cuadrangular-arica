@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { TeamPitch } from "./scoreboard";
 import { PackageOpen, Shirt, Swords, Trophy } from "lucide-react";
-import { COLORS, SLOTS, drawPresentation, positionLabel, teamName } from "../lib/tournament";
+import { COLORS, SLOTS, nextSlot, drawPresentation, positionLabel, teamName } from "../lib/tournament";
 import { PlayerCard, SealedPack } from "./player-card";
 import { WheelStage } from "./wheel-draw";
 import "./pack.css";
@@ -27,7 +27,7 @@ export const CARD_READ_MS = 2100;
 
 function PackStage({ state, event, drawing, busy, openPack, live }) {
   const player = drawing ? null : state.picks.at(-1);
-  const slot = SLOTS[state.picks.length];
+  const slot = nextSlot(state);
   const ready = Boolean(state.roster?.length || state.rosterCount);
   const eventKey = event?.type === "player" ? event.key : null;
   const stageElement = useRef(null);

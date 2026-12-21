@@ -58,7 +58,7 @@ test("public and private views reconstruct the same cosmetic card, including old
   }
 });
 
-test("la ruleta muestra los jugadores del bombo y admite solo giros individuales",()=>{
+test("la ruleta muestra toda la posición y admite solo giros individuales",()=>{
   const initial=makeDraw(DEMO_ROSTER);
   const wheel=execute(initial,{type:"presentation",mode:"wheel"});
   assert.equal(wheel.history.length,initial.history.length);
@@ -80,13 +80,34 @@ test("la ruleta muestra los jugadores del bombo y admite solo giros individuales
   while(complete.picks.length<SLOTS.length) {
     const slot=SLOTS[complete.picks.length];
     const pool=wheelPool(complete);
-    assert.equal(pool.length,5-slot.team);
-    assert.ok(pool.every(({id})=>complete.roster.some(p=>p.id===id && p.pot===slot.pot && p.position===slot.position)));
+    assert.equal(pool.length,SLOTS.slice(complete.picks.length).filter(s=>s.position===slot.position).length);
+    assert.ok(pool.every(({id})=>complete.roster.some(p=>p.id===id && p.position===slot.position)));
+    const previous=complete;
     complete=execute(complete,{type:"pick"});
+    assert.equal(complete.picks.length-previous.picks.length,pool.length===2 ? 2 : 1);
+    if(pool.length===2) {
+      assert.deepEqual(execute(complete,{type:"undo"}).picks,previous.picks);
+      assert.equal(publicDraw(complete).picks.at(-1).wheelPool.length,1);
+    }
   }
   assert.equal(publicDraw(complete).wheelPool.length,0);
   assert.equal(publicDraw({...initial,presentation:"drum"}).presentation,"wheel");
   assert.throws(()=>execute({...initial,presentation:"drum"},{type:"pickBatch",count:10}),/un jugador por giro/);
+});
+
+test("la ruleta puede elegir el último bombo primero y volver a sobres sin repetir cupos",()=>{
+  let state=execute(makeDraw(DEMO_ROSTER),{type:"presentation",mode:"wheel"});
+  const last=n=>n-1;
+  for (const expected of [4,16,16,8]) {
+    assert.equal(publicDraw(state).wheelPool.length,expected);
+    state=applyCommand(state,{type:"pick"},last);
+    assert.equal(state.picks.at(-1).pot,expected/4);
+    state=execute(state,{type:"presentation",mode:"packs"});
+    for(let i=1;i<expected;i++) state=execute(state,{type:"pick"});
+    if(state.picks.length<44) state=execute(state,{type:"presentation",mode:"wheel"});
+  }
+  assert.equal(new Set(state.picks.map(p=>p.id)).size,44);
+  for(const slot of SLOTS) assert.equal(state.picks.filter(p=>p.position===slot.position && p.pot===slot.pot && p.team===slot.team).length,1);
 });
 
 test("the downloadable Excel is the same roster as the demo", async () => {

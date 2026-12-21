@@ -2,7 +2,7 @@ import { useState } from "react";
 import { RosterEntry } from "./roster-entry";
 import { CalendarDays, Dice5, FileSpreadsheet, GitMerge, RotateCcw, Shirt, Trophy, UsersRound } from "lucide-react";
 import {
-  SLOTS, TEAM_IDS, TOTAL, availableColors, fixtureTeams,
+  drawPresentation, nextSlot, TEAM_IDS, TOTAL, availableColors, fixtureTeams,
   positionLabel, teamName,
 } from "../lib/tournament";
 import { MATCH_LABELS } from "./scoreboard";
@@ -17,7 +17,15 @@ export const STEPS = [
 ];
 
 function PickControl({ state }) {
-  const slot = SLOTS[state.picks.length];
+  const slot = nextSlot(state);
+  if (drawPresentation(state.presentation)==="wheel") {
+    const remaining = state.roster.filter(player=>player.position===slot.position).length -
+      state.picks.filter(player=>player.position===slot.position).length;
+    return <div className="control-body"><div className="current">
+      <span>Ruleta por posición</span><strong>{positionLabel(slot.position)}</strong>
+      <small>{remaining} por sortear</small>
+    </div></div>;
+  }
   return <div className="control-body"><div className="current">
     <span>Próxima asignación</span><strong>{teamName(state, slot.team)}</strong>
     <small>{positionLabel(slot.position)} · Bombo {slot.pot}</small>
