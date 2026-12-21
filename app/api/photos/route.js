@@ -2,7 +2,7 @@ import { activeRows } from "../../../lib/player-registry.js";
 import { archives } from "../../../lib/events.js";
 import { currentPlayer } from "../../../lib/accounts.js";
 import { environment, saveEnvironment } from "../../../lib/environments.js";
-import { isPractice } from "../../../lib/player-mode.js";
+import { retiredMode } from "../../../lib/player-mode.js";
 import sharp from "sharp";
 import { randomUUID } from "node:crypto";
 import { getAuth } from "../../../lib/auth.js";
@@ -17,6 +17,7 @@ const failed = () => json({error:"No se pudo acceder a las fotografías. Intenta
 const admin = request => getAuth().api.getSession({headers:request.headers});
 
 export async function GET(request) {
+  if (retiredMode(request)) return json({error:"Este modo ya no está disponible."},410);
   try {
     const version = new URL(request.url).searchParams.get("image");
     if (!version && !await admin(request)) return json({error:"Inicia sesión."},401);
@@ -30,7 +31,7 @@ export async function GET(request) {
       if (!row || !archive.draw.picks.some(p=>p.id===row.player)) return denied();
       return new Response(Buffer.from(row.image,"base64"),{headers:{...headers,"Content-Type":"image/webp"}});
     }
-    const state=environment(stored,isPractice(request));
+    const state=environment(stored);
     if (!version) return json({scope:state.photoScope, rows:activeRows(state,await photos(state.photoScope,true))});
     if (!state.photoScope || version.length !== 36) return denied();
     await setupPhotos();
@@ -43,6 +44,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  if (retiredMode(request)) return json({error:"Este modo ya no está disponible."},410);
   try {
     if (request.headers.get("origin") !== new URL(process.env.BETTER_AUTH_URL || request.url).origin)
       return json({error:"Origen inválido."},403);
@@ -53,9 +55,8 @@ export async function POST(request) {
     const self = action === "self";
     if (!guest && !self && !await admin(request)) return json({error:"Inicia sesión."},401);
     const {state:stored,revision}=await loadTournament();
-    const practice=isPractice(request);
-    const state=environment(stored,practice);
-    if (!practice && state.done) return json({error:"Este torneo está cerrado."},409);
+    const state=environment(stored);
+    if (state.done) return json({error:"Este torneo está cerrado."},409);
     await setupPhotos();
     const managed = action === "organizerUpload";
     if (managed && (!scope || scope!==state.photoScope || !state.roster.some(p=>p.id===player)))
@@ -92,7 +93,7 @@ export async function POST(request) {
     }
     const stale = () => json({error:"La nómina o la foto cambió. Actualiza el panel."},409);
     if (action === "initialize" && state.roster.length && !state.photoScope) {
-      return await saveTournament(revision,saveEnvironment(stored,practice,{...state,photoScope:randomUUID()})) ? json({ok:true}) : stale();
+      return await saveTournament(revision,saveEnvironment(stored,{...state,photoScope:randomUUID()})) ? json({ok:true}) : stale();
     }
     if (!scope || scope !== state.photoScope) return stale();
     if (action === "batch" && state.roster.length) {

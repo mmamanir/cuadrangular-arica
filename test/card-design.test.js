@@ -19,10 +19,8 @@ test("los arqueros conservan sus atributos y los apellidos largos caben completo
   assert.ok(words.every(w=>w.x-w.width/2>0 && w.x+w.width/2<CARD.width));
 });
 
-test("sin foto se usa la silueta y la demo solo toma las fotos de la demo",()=>{
-  assert.equal(photoOf(player,null),undefined);
+test("sin foto se usa la silueta",()=>{
+  assert.equal(photoOf(player),undefined);
   const official={...player,photo:"/perfil.webp"};
-  assert.equal(photoOf(official,{}),undefined);
-  assert.equal(photoOf(official,{1:"/demo.webp"}),"/demo.webp");
-  assert.equal(photoOf(official,null),"/perfil.webp");
+  assert.equal(photoOf(official),"/perfil.webp");
 });

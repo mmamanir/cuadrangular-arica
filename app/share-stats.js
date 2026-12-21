@@ -23,12 +23,12 @@ async function renderStats(pair,summary,mode,title) {
   return pngFile(canvas,"equipos");
 }
 
-export function ShareStats({title=eventTitle,pair,summary,practice,demo}) {
+export function ShareStats({title=eventTitle,pair,summary}) {
   const [message,setMessage]=useState("");
   async function share() {
     setMessage("");
     try {
-      const file=await renderStats(pair,summary,demo?"Demo":practice?"Ensayo":"Oficial",title);
+      const file=await renderStats(pair,summary,"Oficial",title);
       if (navigator.canShare?.({files:[file]})) {
         try { await navigator.share({files:[file],title}); return; }
         catch(error) { if (error.name==="AbortError") return; }

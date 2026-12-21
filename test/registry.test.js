@@ -11,8 +11,8 @@ import { generateAccounts,authenticate,listAccounts,closeSessions,currentPlayer,
 import { setupPhotos,invite,replacePortrait,photos,revokeInvitations,photoData } from "../lib/photos.js";
 import {getDatabase,initializeTournament,loadTournament,saveTournament} from "../lib/database.js";
 
-const remove=state=>executeDraw(state,false,{type:"delete"},null,"legacy",{admin:true});
-const load=(state,rows)=>executeDraw(state,false,{type:"import",rows},()=>0,"fresh");
+const remove=state=>executeDraw(state,{type:"delete"},null,"legacy",{admin:true});
+const load=(state,rows)=>executeDraw(state,{type:"import",rows},()=>0,"fresh");
 
 test("conserva jugadores de la versión anterior entre eliminaciones, reemplazos y cambios de orden",async t=>{
   const dir=mkdtempSync(join(tmpdir(),"arica-registry-"));
@@ -36,7 +36,7 @@ test("conserva jugadores de la versión anterior entre eliminaciones, reemplazos
   assert.equal(removed.directory.people.length,44);
   assert.equal(removed.photoScope,undefined);
   assert.ok(!JSON.stringify(publicDraw(removed)).includes(DEMO_ROSTER[0].name));
-  assert.ok(!selectDraw(removed,false).directory);
+  assert.ok(!selectDraw(removed).directory);
   await saveTournament(0,removed);
   await closeSessions(scope);
   await revokeInvitations(scope);

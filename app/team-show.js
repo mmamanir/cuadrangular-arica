@@ -22,7 +22,7 @@ function Lineup({state,team}) {
   </div>;
 }
 
-export function TeamShow({state,live,practice,demo,busy,execute,offset}) {
+export function TeamShow({state,live,busy,execute,offset}) {
   const frame=useRef(null);
   const [now,setNow]=useState(Date.now);
   const [revealedAt,setRevealedAt]=useState(null);
@@ -48,8 +48,8 @@ export function TeamShow({state,live,practice,demo,busy,execute,offset}) {
         <Shirt size={18}/> Continuar al sorteo de camisetas
       </button>}
     </div>
-    {!live && <CopyTeams state={state} practice={practice}/>}
-    <TeamsBoard state={state} practice={practice} demo={demo} initialStats/>
+    {!live && <CopyTeams state={state}/>}
+    <TeamsBoard state={state} initialStats/>
   </section>;
   return <section ref={frame} className="team-show" aria-live="polite">
     {index<0 ? <div className="show-celebration">

@@ -99,9 +99,8 @@ function PairingControl({ state, execute, busy }) {
   </div>;
 }
 
-function ScheduleControl({ state, execute, busy, demo }) {
-  const defaults = ["09:00", "10:00", "11:30", "12:30"];
-  return <ScheduleForm initial={demo ? defaults : ["","","",""]} busy={busy} onSave={(times,order)=>{
+function ScheduleControl({ state, execute, busy }) {
+  return <ScheduleForm initial={["","","",""]} busy={busy} onSave={(times,order)=>{
     const swap = order === "second" || (order === "random" && crypto.getRandomValues(new Uint8Array(1))[0] % 2 === 1);
     execute({type:"schedule",times,swap});
   }}>
@@ -190,39 +189,34 @@ function RosterControl({ state,execute,upload,busy,reviewRoster,cancelReview }) 
   </div>;
 }
 
-export function DrawControls({ reviewRoster, cancelReview, practice, state, stage, demo, busy, execute, upload, reset, closing }) {
+export function DrawControls({ reviewRoster, cancelReview, state, stage, busy, execute, upload, closing }) {
   const [replacing,setReplacing]=useState(false);
-  const draft=!demo && !practice && state.roster.length>0 && !state.confirmed;
-  const canReplace=practice || draft;
+  const draft=state.roster.length>0 && !state.confirmed;
   const step = STEPS.find((step) => step.id === stage);
   const Icon = step.icon;
   return <aside className="control-panel" aria-labelledby="control-title">
     <div className="panel-header"><span><Icon size={19} /></span><div><small>{state.isAdmin ? "Administrador" : "Panel del organizador"}</small><h2 id="control-title">{step.label}</h2></div></div>
-    {state.roster.length>0 && canReplace && <details className="control-body" open={replacing} onToggle={e=>setReplacing(e.currentTarget.open)}>
-      <summary>Editar o reemplazar nómina del {practice?"ensayo":"borrador"}</summary>
+    {draft && <details className="control-body" open={replacing} onToggle={e=>setReplacing(e.currentTarget.open)}>
+      <summary>Editar o reemplazar nómina del borrador</summary>
       {replacing && <RosterControl state={state} execute={execute} reviewRoster={reviewRoster} cancelReview={cancelReview} busy={busy} upload={upload}/>}
     </details>}
     {draft ? <div className="control-body"><strong>Nómina oficial en borrador</strong>
       <details><summary>Revisar los {state.roster.length} jugadores</summary><ol>{state.roster.map(p=><li key={p.id}>{p.name} · {positionLabel(p.position)} · Nivel {p.level}{p.age && ` · ${p.age} años`}</li>)}</ol></details>
       <button className="primary" disabled={busy} onClick={()=>{if(confirm("¿Confirmar estos jugadores, posiciones y niveles para el sorteo oficial?"))execute({type:"confirm"})}}>Confirmar nómina oficial</button>
-    </div> : state.done ? <p>El torneo está cerrado.{!demo && !practice && !state.isAdmin && " Solo el administrador puede reabrirlo."}</p> : <>
+    </div> : state.done ? <p>El torneo está cerrado.{!state.isAdmin && " Solo el administrador puede reabrirlo."}</p> : <>
       {stage === "roster" && <RosterControl state={state} execute={execute} reviewRoster={reviewRoster} cancelReview={cancelReview} busy={busy} upload={upload} />}
       {stage === "players" && <PickControl state={state} />}
       {stage === "colors" && !closing && <ColorControl key={Object.keys(state.colors).length} state={state} execute={execute} busy={busy} />}
       {stage === "pairings" && <PairingControl state={state} execute={execute} busy={busy} />}
-      {stage === "schedule" && <ScheduleControl state={state} execute={execute} busy={busy} demo={demo} />}
+      {stage === "schedule" && <ScheduleControl state={state} execute={execute} busy={busy} />}
       {stage === "results" && <ScoreControl key={state.matches.filter(Boolean).length} state={state} execute={execute} busy={busy} />}
     </>}
-    {!demo && !state.done && state.picks.length===TOTAL && <ChangeTeams state={state} execute={execute} busy={busy}/>}
-    <div className="panel-footer">
-      {(demo || practice || state.isAdmin) && <button className="text-button" disabled={busy || (!demo && !state.picks.length) || !(typeof state.history === "number" ? state.history : state.history.length)} onClick={() => {
-        if (demo || practice || confirm("¿Deshacer la última acción del sorteo oficial?")) execute({type:"undo"});
-      }}><RotateCcw size={15} /> Deshacer última acción</button>}
-      {practice && <button className="text-button" disabled={busy} onClick={()=>{if(confirm("¿Iniciar un ensayo nuevo con una copia de los jugadores oficiales? Se reemplazará el ensayo actual.")) execute({type:"copyOfficial"})}}>Ensayar con una copia del oficial</button>}
-      {practice && state.roster.length>0 && <button className="text-button" disabled={busy || !state.picks.length} onClick={()=>{if(confirm("¿Reiniciar solo el ensayo? Se conservarán los usuarios y las fotos.")) execute({type:"reset"})}}>Reiniciar ensayo</button>}
-      {practice && !!state.roster.length && <button className="text-button" disabled={busy} onClick={()=>{if(confirm("¿Borrar la nómina y los resultados del ensayo?")) execute({type:"delete"})}}>Borrar ensayo</button>}
-      {!practice && !demo && state.isAdmin && <a href="/administrador">Administración del oficial →</a>}
-      {demo && <button className="text-button" disabled={busy} onClick={reset}>Reiniciar demo</button>}
-    </div>
+    {!state.done && state.picks.length===TOTAL && <ChangeTeams state={state} execute={execute} busy={busy}/>}
+    {state.isAdmin && <div className="panel-footer">
+      <button className="text-button" disabled={busy || !state.picks.length || !(typeof state.history === "number" ? state.history : state.history.length)} onClick={() => {
+        if (confirm("¿Deshacer la última acción del sorteo oficial?")) execute({type:"undo"});
+      }}><RotateCcw size={15} /> Deshacer última acción</button>
+      <a href="/administrador">Administración del oficial →</a>
+    </div>}
   </aside>;
 }

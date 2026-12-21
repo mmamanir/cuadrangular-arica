@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { Copy, Eye, EyeOff, MessageCircle, UsersRound } from "lucide-react";
-import { playerUrl } from "../lib/player-mode";
 import { eventTitle } from "../lib/event";
 
 export async function players(data,admin=false) {
-  const response=await fetch(playerUrl("/api/players"+(admin?"?admin=1":"")),data?{
+  const response=await fetch("/api/players"+(admin?"?admin=1":""),data?{
     method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)
   }:{cache:"no-store"});
   const body=await response.json();
@@ -14,7 +13,7 @@ export async function players(data,admin=false) {
 
 export async function playerAccessUrl(scope,player) {
   const {link}=await players({action:"invite",scope,player});
-  return location.origin+playerUrl("/jugador#acceso="+link);
+  return location.origin+"/jugador#acceso="+link;
 }
 
 export function invitation(person,url,title=eventTitle){

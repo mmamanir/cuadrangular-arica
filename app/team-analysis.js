@@ -140,7 +140,7 @@ function Compare({a,b,teams,left,right,view}) {
   </>;
 }
 
-export function TeamAnalysis({state,view,children,initialStats,practice,demo}) {
+export function TeamAnalysis({state,view,children,initialStats}) {
   const [page,setPage]=useState(initialStats?"stats":"teams");
   const [first,left]=useState(1),[second,right]=useState(2);
   const panel=useRef(null);
@@ -167,7 +167,7 @@ export function TeamAnalysis({state,view,children,initialStats,practice,demo}) {
     {page==="teams" ? children(open,teams) :
       <section key={page} className="ta-panel">
         <div className="ta-header"><small>{summary ? "Reparto completo" : "Provisional"} · {state.picks.length}/{TOTAL}</small>
-          <ShareStats title={state.event?.title} summary={summary} practice={practice} demo={demo} pair={page==="compare"?[a,b]:page==="detail"?[a]:teams}/>
+          <ShareStats title={state.event?.title} summary={summary} pair={page==="compare"?[a,b]:page==="detail"?[a]:teams}/>
         </div>
         {page==="stats" && <Overview teams={teams} summary={summary} open={open}/>}
         {page==="detail" && <Detail team={a} teams={teams} set={id=>{if (id===second) right(first);left(id)}} compare={()=>setPage("compare")}>

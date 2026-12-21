@@ -7,8 +7,8 @@ export const CARD = {
   club:{x:81,y:389,size:94}, face:{x:168,y:78,size:432},
 };
 
-export function photoOf(player,demo) {
-  return demo ? demo[player.id] : player.photo;
+export function photoOf(player) {
+  return player.photo;
 }
 
 // Tall scoreboard numerals, drawn on a 42 × 100 grid.

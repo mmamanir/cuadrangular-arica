@@ -35,7 +35,6 @@
 .gateway-links a:first-child{color:var(--ink);background:var(--accent);border-color:transparent}
 .gateway-links a svg{flex-shrink:0}
 .gateway-links a svg:last-child{margin-left:auto;transition:transform .22s}
-.gateway a.local-demo{display:inline-flex;align-items:center;min-height:44px;color:#b5c7d9;font-size:14px}
 .cup-art{display:grid;place-items:center;width:35%;position:relative;isolation:isolate;margin-right:3%}
 .cup-art img{width:100%;height:auto;max-height:64svh;object-fit:contain;filter:drop-shadow(0 32px 22px #020610aa)}
 .cup-art::before{content:"";position:absolute;inset:-20% -40%;background:radial-gradient(ellipse,#ffdd9661,transparent 65%);z-index:-1}

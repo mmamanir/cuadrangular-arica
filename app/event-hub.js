@@ -101,7 +101,7 @@ export function EventHub({state,execute,busy,admin}) {
   </section>;
 }
 
-export function TournamentFinal({state,practice,demo}) {
+export function TournamentFinal({state}) {
   const rows=standings(state);
   const [search,setSearch]=useState("");
   const [selected,select]=useState(null);
@@ -131,7 +131,7 @@ export function TournamentFinal({state,practice,demo}) {
       <div className="champion-hero">
         <div className="champion-cup"><img src="/copa-arica.webp" width="160" height="240" alt="Copa del torneo"/></div>
         <div className="champion-copy">
-          <p>{practice||demo?"ENSAYO · ":""}CAMPEÓN DEL TORNEO</p>
+          <p>CAMPEÓN DEL TORNEO</p>
           <h2>{name(winner)}</h2>
           <div className="final-score">
             <span><Shirt fill={tone(a)} size={21}/>{name(a)}</span>

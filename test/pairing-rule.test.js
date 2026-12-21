@@ -1,32 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { emptyDraw,makeDraw,SLOTS } from "../lib/tournament.js";
-import { demoDrawIds } from "../lib/demo-draw.js";
 import { DEMO_ROSTER } from "../lib/demo-roster.js";
 import { executeDraw,selectDraw } from "../lib/environments.js";
 import { pairSettings } from "../lib/pairing-rule.js";
-
-test("turbo de demo aislado, con ruleta, sobres y tandas",()=>{
-  const ids=[...pairSettings(makeDraw(DEMO_ROSTER)).suggested.slice(0,2),1,5];
-  assert.ok(ids.every(Number.isInteger));
-  const config={type:"configureDemoPair",players:ids};
-  const run=(state,command,admin=false)=>executeDraw(state,false,command,()=>0,"official",{admin});
-  assert.throws(()=>run(emptyDraw(),config),/restringido/);
-  const state=run(emptyDraw(),config,true);
-  const official=run(state,{type:"import",rows:DEMO_ROSTER});
-  assert.deepEqual(official.demoPair,ids);
-  assert.equal(official.pair,undefined);
-  assert.equal(selectDraw(official,false).demoPair,undefined);
-  for(const index of [n=>n-1,()=>0]) {
-    const picked=[];
-    for(const [presentation,command] of [["wheel",{type:"pick"}],["packs",{type:"pickBatch",count:10}],["packs",{type:"pickBatch",count:"all"}]]) {
-      picked.push(...demoDrawIds({picked,presentation,command},state.demoPair,index));
-    }
-    assert.equal(new Set(picked).size,44);
-    checkTeams(ids,id=>SLOTS[picked.indexOf(id)].team);
-  }
-  assert.equal(run(official,{...config,players:null},true).demoPair,null);
-});
 
 function checkTeams(ids,team) {
   const [a,b,keeper,other]=ids.map(team);
@@ -36,7 +13,7 @@ function checkTeams(ids,team) {
 }
 
 test("el trío privado comparte equipo en sorteos individuales y por tandas",()=>{
-  const run=(state,command,admin=false)=>executeDraw(state,false,command,n=>n-1,"official",{admin});
+  const run=(state,command,admin=false)=>executeDraw(state,command,n=>n-1,"official",{admin});
   let state=run(emptyDraw(),{type:"import",rows:DEMO_ROSTER});
   const [first,other]=state.roster;
   const second=state.roster.find(p=>p.position!==first.position);
@@ -45,7 +22,7 @@ test("el trío privado comparte equipo en sorteos individuales y por tandas",()=
   assert.throws(()=>run(state,configure(ids)),/restringido/);
   assert.throws(()=>run(state,configure([first.id,other.id]),true),/cupos/);
   state=run(state,configure(ids),true);
-  assert.equal(selectDraw(state,false).pair,undefined);
+  assert.equal(selectDraw(state).pair,undefined);
   state=run(state,{type:"confirm"});
   state=run(state,{type:"pick"});
   state=run(state,{type:"pickBatch",count:10});
@@ -73,11 +50,11 @@ test("turbo prioriza los nombres actuales y separa los bombos antes de empezar",
   const state=makeDraw(rows);
   const ids=pairSettings(state).suggested;
   assert.deepEqual(ids,[21,22,1,25]);
-  const configure=(s,players)=>executeDraw(s,false,{type:"configurePair",players},()=>0,"official",{admin:true});
+  const configure=(s,players)=>executeDraw(s,{type:"configurePair",players},()=>0,"official",{admin:true});
   const active=configure(state,ids);
   assert.deepEqual(configure(active,null).roster,state.roster);
   assert.equal(active.roster.filter((p,i)=>p.pot!==state.roster[i].pot).length,2);
-  const result=executeDraw(active,false,{type:"pickBatch",count:"all"},()=>0,"official");
+  const result=executeDraw(active,{type:"pickBatch",count:"all"},()=>0,"official");
   checkTeams(ids,id=>result.picks.find(p=>p.id===id).team);
   mids[3].name="Miguel Mamani Rivas";
   assert.equal(pairSettings(makeDraw(rows)).suggested[1],null);
@@ -94,27 +71,25 @@ test("la edad opcional desempata niveles dentro de cada posición",()=>{
   mids[0].age=-2;
   assert.throws(()=>makeDraw(rows),/edad/);
 });
-test("el ensayo aísla Turbo, valida al arquero y mantiene las restricciones en la ruleta",()=>{
-  const run=(state,command,admin=false)=>executeDraw(state,true,command,n=>n-1,"test",{admin});
-  const initial={...makeDraw(DEMO_ROSTER),rehearsal:{...makeDraw(DEMO_ROSTER),independent:true}};
+test("el sorteo oficial valida al arquero y mantiene las restricciones en la ruleta",()=>{
+  const run=(state,command,admin=false)=>executeDraw(state,command,n=>n-1,"test",{admin});
+  const initial=makeDraw(DEMO_ROSTER);
   const ids=[21,26,2,23];
   const configure=players=>({type:"configurePair",players});
   assert.throws(()=>run(initial,configure(ids)),/restringido/);
   assert.throws(()=>run(initial,configure([21,26,5,23]),true),/arquero/);
   assert.throws(()=>run(initial,configure([21,26,2,21]),true),/distintos/);
   let state=run(initial,configure(ids),true);
-  assert.equal(state.pair,undefined);
-  assert.equal(selectDraw(state,true).pair,undefined);
+  assert.equal(selectDraw(state).pair,undefined);
   state=run(state,{type:"presentation",mode:"wheel"});
-  while(state.rehearsal.picks.length<44) state=run(state,{type:"pick"});
-  checkTeams(ids,id=>state.rehearsal.picks.find(p=>p.id===id).team);
-  assert.equal(state.picks.length,0);
+  while(state.picks.length<44) state=run(state,{type:"pick"});
+  checkTeams(ids,id=>state.picks.find(p=>p.id===id).team);
   assert.throws(()=>run(state,configure([21,23,2,26]),true),/cupos/);
 });
 
 test("las parejas guardadas anteriormente siguen siendo compatibles",()=>{
   const state={...makeDraw(DEMO_ROSTER),pair:[1,21]};
-  const result=executeDraw(state,false,{type:"pickBatch",count:"all"},n=>n-1,"test");
+  const result=executeDraw(state,{type:"pickBatch",count:"all"},n=>n-1,"test");
   const [a,b]=state.pair.map(id=>result.picks.find(p=>p.id===id));
   assert.equal(a.team,b.team);
 });

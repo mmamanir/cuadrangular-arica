@@ -1,24 +1,21 @@
-import { useContext, createContext, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { eventTitle } from "../lib/event";
 import { positionLabel } from "../lib/tournament";
 import { CARD, cardLettering, photoOf } from "./card-design";
 
-export const DemoPhotos = createContext(null);
 const PHOTO_TIMEOUT_MS=10000;
 const FALLBACK_TIMEOUT_MS=3000;
 export const MAX_CARD_WAIT_MS=PHOTO_TIMEOUT_MS+FALLBACK_TIMEOUT_MS;
 
 export function Portrait({ player }) {
-  const demo = useContext(DemoPhotos);
   const [failed,setFailed] = useState(null);
-  const src = photoOf(player,demo);
+  const src = photoOf(player);
   if (!src || failed===src) return <img className="real-face silhouette" src={CARD.silhouette} alt=""/>;
   return <img className="real-face" src={src} onError={()=>setFailed(src)} alt=""/>;
 }
 
 export function PlayerCard({ player, team, onReady }) {
-  const demo=useContext(DemoPhotos);
-  const src=photoOf(player,demo);
+  const src=photoOf(player);
   // Never reuse the visible state of the previous player or photo version.
   return <CardFace key={src || "silhouette"} player={player} team={team} src={src} onReady={onReady}/>;
 }

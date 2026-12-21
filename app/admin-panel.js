@@ -45,16 +45,15 @@ function OfficialActions({state,busy,execute}) {
   </section>;
 }
 
-function PairControl({state,busy,execute,demo=false,practice=false}) {
-  const type=demo ? "configureDemoPair" : practice ? "configurePracticePair" : "configurePair";
+function PairControl({state,busy,execute}) {
+  const type="configurePair";
   const {active,suggested,references}=state.pairSettings;
   const legacy=active?.length===2;
   const selected=legacy ? [...active,...suggested.slice(2)] : suggested;
   const playerName=id=>state.roster.find(player=>player.id===id)?.name;
   const missing=references.filter((_,index)=>!suggested[index]);
   return <section className="admin-box">
-    <h3>{demo ? "Turbo de la demo" : practice ? "Turbo del ensayo" : "Turbo del sorteo oficial"}</h3>
-    {demo && <p>Para probar desde el primer sobre o giro, <a href="/demo">abre la demo</a> y pulsa Reiniciar demo.</p>}
+    <h3>Turbo del sorteo oficial</h3>
     {active ? <>
       <p>Mismo equipo · {active.slice(0,3).map(playerName).join(", ")}</p>
       {legacy ? <p>Está activa la pareja anterior. Completa las dos fichas nuevas para actualizarla.</p> : <p>Otro equipo · {playerName(active[3])}</p>}
@@ -65,7 +64,7 @@ function PairControl({state,busy,execute,demo=false,practice=false}) {
       execute({type,players:new FormData(event.currentTarget).getAll("player").map(Number)});
     }}>
       {!!missing.length && <p>Revisa la selección. Falta una coincidencia única para {missing.join(" y ")}.</p>}
-      {!demo && !state.started && !state.picks?.length && <p>Si los dos primeros están en el mismo bombo, se intercambiará uno con el jugador de nivel más cercano de un bombo contiguo de su posición. Los niveles se mantienen.</p>}
+      {!state.started && !state.picks?.length && <p>Si los dos primeros están en el mismo bombo, se intercambiará uno con el jugador de nivel más cercano de un bombo contiguo de su posición. Los niveles se mantienen.</p>}
       {references.map((name,index)=><label key={name}>{index===3?"Otro equipo":index===2?"Arquero del grupo":"Mismo equipo"} · {name}
         <select required name="player" defaultValue={selected[index] ?? ""}>
           <option value="">Selecciona un jugador</option>
@@ -78,7 +77,6 @@ function PairControl({state,busy,execute,demo=false,practice=false}) {
 }
 
 export function AdminPanel({state,busy,execute,refresh,children}) {
-  const rehearsal = state.practiceSummary;
   const picks = new Map(state.picks.map(p => [p.id,p]));
   return <div className="admin-panel">
     <header>
@@ -93,17 +91,8 @@ export function AdminPanel({state,busy,execute,refresh,children}) {
         <progress max={TOTAL} value={state.picks.length} aria-label="Jugadores asignados en el oficial"/>
         <a className="primary" href="/organizador">Abrir y editar oficial</a>
       </section>
-      <section className="admin-box">
-        <h3>Ensayo</h3>
-        <strong>{rehearsal.done ? "Cerrado" : rehearsal.assigned ? "En curso" : rehearsal.players ? "Listo para sortear" : "Sin nómina"}</strong>
-        <p>{rehearsal.players} inscritos · {rehearsal.assigned} de {TOTAL} asignados</p>
-        <progress max={TOTAL} value={rehearsal.assigned} aria-label="Jugadores asignados en el ensayo"/>
-        <a className="secondary" href="/ensayo">Abrir y editar ensayo</a>
-      </section>
     </div>
     <OfficialActions state={state} busy={busy} execute={execute}/>
-    {state.practiceSettings && <PairControl practice state={state.practiceSettings} busy={busy} execute={execute}/>}
-    {state.demoSettings && <PairControl demo state={state.demoSettings} busy={busy} execute={execute}/>}
     {!!state.roster.length && <>
       {!state.done && <PairControl state={state} busy={busy} execute={execute}/>}
       <details className="admin-box">

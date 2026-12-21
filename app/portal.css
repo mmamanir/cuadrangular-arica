@@ -1,4 +1,3 @@
-.practice-banner{margin:10px 0;padding:10px;border-radius:8px;text-align:center;font-weight:700;background:#ffcf62;color:#30210b}
 .accounts code{font-size:16px;letter-spacing:.08em;color:var(--accent)}
 .profile form label{flex-direction:column;align-items:start}
 .profile-photo{background:#fbd477;border-radius:50%;width:100px}
@@ -14,7 +13,6 @@
 
 .draw-context{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 0;font-size:14px}
 .draw-context a{color:var(--accent);font-weight:600}
-.practice-banner{position:sticky;top:0;z-index:6}
 .accounts .photo-row code{letter-spacing:.035em}
 @media(max-width:480px){.accounts .photo-row{gap:6px}.accounts .photo-row code{font-size:14px}.accounts .photo-row button{font-size:12px;padding:6px}}
 

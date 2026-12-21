@@ -8,7 +8,7 @@ import { cardSummary, balanceLabel, finalSummary } from "../lib/team-stats.js";
 
 const roster=DEMO_ROSTER.map((p,i)=>({...p,age:20+i}));
 const complete=applyCommand(makeDraw(roster),{type:"pickBatch",count:"all"},()=>0);
-const run=(state,command,practice=false)=>executeDraw(state,practice,command,()=>0,"test",{admin:true});
+const run=(state,command)=>executeDraw(state,command,()=>0,"test",{admin:true});
 
 test("nombre de carta conserva los apellidos y admite una variante manual",()=>{
   for (const [name,expected] of [
@@ -23,25 +23,22 @@ test("nombre de carta conserva los apellidos y admite una variante manual",()=>{
   assert.deepEqual(cardLines({name:"Pepe",cardName:"José Pedro López Vera"}),["José","Pedro López Vera"]);
 });
 
-test("las cartas se corrigen sin cambiar la identidad, incluso al deshacer o copiar a ensayo",()=>{
+test("las cartas se corrigen sin cambiar la identidad, incluso al deshacer",()=>{
   const person=complete.picks[0];
   const change={type:"cardName",player:person.id,name:"  Pepe   Díaz "};
   const state=run(complete,change);
   assert.equal(state.picks[0].name,person.name);
   assert.equal(publicDraw(state).picks[0].cardName,"Pepe Díaz");
   assert.equal(run(state,{type:"undo"}).picks[0].cardName,"Pepe Díaz");
-  const copy=run(state,{type:"copyOfficial"},true);
-  const p=selectDraw(copy,true).roster.find(p=>p.name===person.name);
-  assert.equal(p.cardName,"Pepe Díaz");
-  const reset=run(copy,{...change,player:p.id,name:""},true);
-  assert.equal(selectDraw(reset,true).roster.find(x=>x.id===p.id).cardName,undefined);
-  assert.equal(selectDraw(reset,false).picks[0].cardName,"Pepe Díaz");
+  const reset=run(state,{...change,name:""});
+  assert.equal(selectDraw(reset).roster.find(x=>x.id===person.id).cardName,undefined);
+  assert.equal(selectDraw(reset).picks[0].cardName,undefined);
   assert.throws(()=>run(state,{...change,name:"x".repeat(43)}),/42/);
 });
 
 test("sin niveles ni edades individuales en vivo, tampoco al revelar el último jugador",()=>{
-  for(const practice of [false,true]) {
-    const state=selectDraw(practice?{...complete,rehearsal:{...complete,independent:true}}:complete,practice);
+  for(const stored of [complete,{...complete,rehearsal:complete}]) {
+    const state=selectDraw(stored);
     for (let n=0;n<=TOTAL;n++) {
       const visible=publicDraw({...state,picks:state.picks.slice(0,n),presentation:"wheel"});
       assert.doesNotMatch(JSON.stringify(visible),/"(age|level|roster|history)":/);

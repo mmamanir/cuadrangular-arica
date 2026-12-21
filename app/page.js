@@ -1,14 +1,13 @@
 import {loadTournament} from "../lib/database";
 import {currentEvent,eventPath} from "../lib/events";
-import { headers } from "next/headers";
 import { EventHeading } from "./event-title";
 import { Radio, UserRound, ArrowUpRight, ClipboardList,ChevronRight,Trophy } from "lucide-react";
 import { eventTitle } from "../lib/event";
 import "./gateway.css";
 
+export const dynamic = "force-dynamic";
+
 export default async function Page() {
-  const host=(await headers()).get("host") || "";
-  const local=!process.env.VERCEL && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
   const state=await loadTournament().then(data=>data.state).catch(()=>null);
   const event=state && currentEvent(state);
   return <main className="gateway">
@@ -27,7 +26,6 @@ export default async function Page() {
           <a href="/jugador"><UserRound/> Ingresar como jugador <ChevronRight/></a>
           <a href="/organizador"><ClipboardList/> Organizador <ChevronRight/></a>
         </div>
-        {local && <a className="local-demo" href="/demo">Abrir demo local →</a>}
       </div>
     </section>
   </main>;

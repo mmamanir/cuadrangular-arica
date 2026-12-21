@@ -1,10 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { playerUrl } from "../lib/player-mode";
-import { DEMO_ROSTER } from "../lib/demo-roster";
 import { eventTitle } from "../lib/event";
 import { positionLabel } from "../lib/tournament";
-import { cutout, demoKey, paint, photoRequest, readPhoto } from "../lib/portrait-client";
+import { cutout, paint, photoRequest, readPhoto } from "../lib/portrait-client";
 
 export default function PortraitForm({managed,onSaved}) {
   const [player,setPlayer] = useState(managed);
@@ -19,16 +17,12 @@ export default function PortraitForm({managed,onSaved}) {
     if (managed) return;
     const token = location.hash.slice(1);
     if (token==="perfil") {
-      fetch(playerUrl("/api/players"),{cache:"no-store"}).then(async r=>{
+      fetch("/api/players",{cache:"no-store"}).then(async r=>{
         if(!r.ok) throw Error("Inicia sesión como jugador.");
         const {name,position}=await r.json();
         setPlayer({name,position,self:true});
       }).catch(e=>setError(e.message));
       return;
-    }
-    if (/^demo-\d+$/.test(token)) {
-      const id = Number(token.slice(5));
-      if (DEMO_ROSTER[id-1]) return void setPlayer({...DEMO_ROSTER[id-1],id});
     }
     photoRequest({action:"check",token}).then(data=>setPlayer({...data,token})).catch(e=>setError(e.message));
   },[]);
@@ -59,20 +53,18 @@ export default function PortraitForm({managed,onSaved}) {
         onSaved();
         return;
       }
-      if (player.id) {
-        localStorage.setItem(demoKey(player.id),JSON.stringify({image,status:"ready",version:Date.now()}));
-      } else await photoRequest({action:player.self?"self":"send",token:player.token,image,consent:true});
+      await photoRequest({action:player.self?"self":"send",token:player.token,image,consent:true});
       setDone(true);
-    } catch(e) { setError(player.id ? "Sin espacio disponible en este navegador." : e.message); }
+    } catch(e) { setError(e.message); }
     finally {setBusy("");}
   }
   return <div className="photo-upload">
     {!managed && <img width="74" src="/club.webp" alt="Fútbol 2.0 SUD"/>}
-    <small>{player?.id ? "DEMO · SOLO EN ESTE NAVEGADOR" : eventTitle}{player && ` · ${positionLabel(player.position)}`}</small>
+    <small>{eventTitle}{player && ` · ${positionLabel(player.position)}`}</small>
     {player ? <>
       <h1>{done ? "Foto enviada" : player.name}</h1>
       {done ? <><p>Tu foto ya está lista. Aparecerá en tu carta y en la cancha cuando salgas en el sorteo.</p>
-        {player.id && <a className="primary" href="/demo">Volver a la demo</a>}{player.self && <a className="primary" href={playerUrl("/jugador")}>Mi perfil</a>}</> :
+        {player.self && <a className="primary" href="/jugador">Mi perfil</a>}</> :
       <form onSubmit={send}>
         {managed?.replacing && <p role="alert">La nueva foto reemplazará a la anterior en cuanto la envíes.</p>}
         <p>De frente, con luz natural y fondo liso. Deja espacio sobre el pelo y muestra los hombros.</p>
@@ -83,7 +75,7 @@ export default function PortraitForm({managed,onSaved}) {
         <div className="photo-actions">{["Tomar foto","Galería"].map((label,i)=>
           <label className="secondary" key={label}>{label}<input type="file" disabled={!!busy} accept="image/jpeg,image/png,image/webp"
             capture={i ? undefined : "user"} onChange={e=>{select(e.target.files[0]);e.target.value="";}}/></label>)}</div>
-        {photo && <><label><input required type="checkbox"/> {managed ? "Tengo autorización para guardar esta foto y mostrarla en los sorteos y tableros públicos del torneo." : player.id ? "Guardar este retrato en este navegador para la demo." : "Autorizo guardar mi retrato en mi ficha y mostrarlo en los ensayos, sorteos y tableros públicos de los torneos en que participe."}</label>
+        {photo && <><label><input required type="checkbox"/> {managed ? "Tengo autorización para guardar esta foto y mostrarla en los sorteos y tableros públicos del torneo." : "Autorizo guardar mi retrato en mi ficha y mostrarlo en los sorteos y tableros públicos de los torneos en que participe."}</label>
           <button className="primary" disabled={!!busy}>Enviar fotografía</button></>}
       </form>}</> : !error && <p>Verificando enlace…</p>}
     {busy && <p role="status">{busy}</p>}{error && <p role="alert">{error}</p>}

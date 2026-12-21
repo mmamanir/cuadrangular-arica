@@ -7,12 +7,11 @@ import { EventHeading } from "./event-title";
 import { PreparationPanel,CopyTeams } from "./organizer-summary";
 import { eventTitle } from "../lib/event";
 import { PhotosPanel } from "./photos-panel";
-import { DemoPhotos, MAX_CARD_WAIT_MS, PlayerCard } from "./player-card";
+import { MAX_CARD_WAIT_MS, PlayerCard } from "./player-card";
 import { cardLines } from "../lib/player-card";
 import Link from "next/link";
-import { ArrowDown, ArrowDownToLine, Check, ContactRound, Radio, Share2, ShieldCheck, Sparkles } from "lucide-react";
-import { DEMO_ROSTER } from "../lib/demo-roster";
-import { TOTAL, SLOTS, applyCommand, drawPresentation, eligibleForSlot, emptyDraw, makeDraw, stageOf } from "../lib/tournament";
+import { ArrowDown, Check, ContactRound, Radio, Share2, ShieldCheck } from "lucide-react";
+import { TOTAL, SLOTS, drawPresentation, emptyDraw, stageOf } from "../lib/tournament";
 import { DrawControls, STEPS } from "./draw-controls";
 import { CARD_READ_MS, DrawReveal, getReveal } from "./draw-reveal";
 import { LAST_PLACE_MS, WHEEL_PLAYBACK_MS } from "../lib/tournament";
@@ -23,22 +22,6 @@ import { AdminPanel } from "./admin-panel";
 import { organizerLogin } from "../lib/roles";
 import { EventHub,TournamentFinal } from "./event-hub";
 import { eventPath } from "../lib/events";
-
-const DEMO_KEY = "arica:demo:v2";
-const defaultDemo = makeDraw(DEMO_ROSTER);
-
-function restoreDemo() {
-  const current = localStorage.getItem(DEMO_KEY);
-  const saved = JSON.parse(current ?? localStorage.getItem("arica:demo:v1"));
-  if (saved?.roster?.length !== TOTAL || !Array.isArray(saved.history)) return defaultDemo;
-  const upgradePlayers = (players) => players.map((player) => ({
-    ...player, name:DEMO_ROSTER[player.id - 1].name, level: DEMO_ROSTER[player.id - 1].level,
-  }));
-  const upgrade = (snapshot) => ({
-    ...snapshot, roster: upgradePlayers(snapshot.roster), picks: upgradePlayers(snapshot.picks),
-  });
-  return { ...upgrade(saved), history: saved.history.map(upgrade) };
-}
 
 function CardEditor({player,execute,busy}) {
   const [name,setName]=useState(player.cardName || "");
@@ -81,16 +64,9 @@ function NameCorrections({state,execute,busy}) {
     })}</div></div></details>;
 }
 
-function randomIndex(size) {
-  const limit = 2 ** 32 - (2 ** 32 % size);
-  const value = new Uint32Array(1);
-  do { crypto.getRandomValues(value); } while (value[0] >= limit);
-  return value[0] % size;
-}
-
-function Login({ onLogin, busy, practice, dashboard }) {
+function Login({ onLogin, busy, dashboard }) {
   return <section className="login control-panel" aria-labelledby="login-title">
-    <div className="panel-header"><span><ShieldCheck size={19} /></span><div><small>{practice ? "Ensayo general" : "Sorteo oficial"}</small><h2 id="login-title">{dashboard ? "Acceso del administrador" : "Acceso del organizador"}</h2></div></div>
+    <div className="panel-header"><span><ShieldCheck size={19} /></span><div><small>Sorteo oficial</small><h2 id="login-title">{dashboard ? "Acceso del administrador" : "Acceso del organizador"}</h2></div></div>
     <form onSubmit={(event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
@@ -118,17 +94,15 @@ async function request(url, options) {
   return data;
 }
 
-export function TournamentApp({ mode, practice = false, eventId }) {
+export function TournamentApp({ mode, eventId }) {
   const dashboard = mode === "admin";
-  const api = "/api/tournament?mode=" + (practice ? "practice":"official") + (dashboard ? "&admin=1" : "") + (eventId?"&event="+encodeURIComponent(eventId):"");
+  const api = "/api/tournament?mode=official" + (dashboard ? "&admin=1" : "") + (eventId?"&event="+encodeURIComponent(eventId):"");
   const privateUrl = api + "&organizer=1";
-  const demo = mode === "demo";
   const live = mode === "live";
-  const [state, setState] = useState(demo ? defaultDemo : emptyDraw);
-  const liveUrl = practice ? "/ensayo/en-vivo" : eventPath(state.event);
-  const finished=state.done && !demo && !practice;
+  const [state, setState] = useState(emptyDraw);
+  const liveUrl = eventPath(state.event);
+  const finished=state.done;
   const [reviewRoster,setReviewRoster]=useState(null);
-  const [photos,setPhotos] = useState({});
   const clockOffset=useRef(0);
   const [revision, setRevision] = useState(0);
   const [ready, setReady] = useState(false);
@@ -142,7 +116,7 @@ export function TournamentApp({ mode, practice = false, eventId }) {
   const [wheelFinished, setWheelFinished] = useState(null);
   const [batch, setBatch] = useState(null);
   const finishBatch = useCallback(() => setBatch(null), []);
-  const drawMode = demo ? "Demo" : practice ? "Ensayo" : "Sorteo oficial";
+  const drawMode = "Sorteo oficial";
   const inFlight = useRef(false);
   const nextRevealKey = useRef(0);
   const stage = stageOf(state);
@@ -161,7 +135,7 @@ export function TournamentApp({ mode, practice = false, eventId }) {
     setWheelFinished(key);
     if (queuedPlayer) setReveal({type:"player",player:queuedPlayer,key:++nextRevealKey.current});
   },[queuedPlayer]);
-  const preparingRoster=stage==="roster" || (stage==="players" && !practice && !demo && !state.confirmed);
+  const preparingRoster=stage==="roster" || (stage==="players" && !state.confirmed);
   const stepIndex = STEPS.findIndex((step) => step.id === stage);
   const jumpLabel=preparingRoster ? "Ir a nómina" : stage==="players" ? "Ir al sorteo" :
     closing ? "Ver equipos" : "Ir a "+STEPS[stepIndex].label.toLowerCase();
@@ -196,13 +170,6 @@ export function TournamentApp({ mode, practice = false, eventId }) {
   }
 
   useEffect(() => {
-    if (demo) {
-      try {
-        setState(restoreDemo());
-      } catch {}
-      setReady(true);
-      return;
-    }
     let active = true;
     let refreshing = false;
     let previous = null;
@@ -303,14 +270,7 @@ export function TournamentApp({ mode, practice = false, eventId }) {
       clearTimeout(playbackTimer);
       liveDisplay.current=null;
     };
-  }, [demo, live, practice,eventId]);
-
-  function saveDemo(draw) {
-    setState(draw);
-    try { localStorage.setItem(DEMO_KEY, JSON.stringify(draw)); } catch {
-      setNotice("La demo sigue disponible, pero este navegador no pudo guardar el avance.");
-    }
-  }
+  }, [live, eventId]);
 
   async function perform(action, success) {
     if (inFlight.current) return;
@@ -354,28 +314,6 @@ export function TournamentApp({ mode, practice = false, eventId }) {
     async function waitForDraw() {
       if (spin) await new Promise((resolve) => setTimeout(resolve, 1000));
     }
-    if (demo) {
-      perform(async () => {
-        if (spin) setDrawing(true);
-        try {
-          let candidates;
-          if (command.type==="pick" || command.type==="pickBatch") {
-            const {ids}=await request("/api/demo",{
-              method:"POST",headers:{"Content-Type":"application/json"},
-              body:JSON.stringify({command,picked:state.picks.map(player=>player.id),presentation:state.presentation})
-            });
-            candidates=draw=>eligibleForSlot(draw).filter(player=>player.id===ids[draw.picks.length-state.picks.length]);
-          }
-          const next = applyCommand(state, command, randomIndex,candidates);
-          await waitForDraw();
-          celebrate(state, next);
-          saveDemo(next);
-        } finally {
-          if (spin) setDrawing(false);
-        }
-      });
-      return;
-    }
     perform(async () => {
       if (spin) setDrawing(true);
       try {
@@ -396,7 +334,7 @@ export function TournamentApp({ mode, practice = false, eventId }) {
   }
 
   function upload(file,reviewAll=false,choices={}) {
-    if(state.roster.length && !reviewRoster && !confirm(`¿Reemplazar la nómina del ${practice?"ensayo y borrar sus jugadas":"borrador oficial"} con ${file?.name ?? "la lista ingresada"}?`)) return;
+    if(state.roster.length && !reviewRoster && !confirm(`¿Reemplazar la nómina del borrador oficial con ${file?.name ?? "la lista ingresada"}?`)) return;
     perform(async () => {
       const body = new FormData();
       if (file) body.set("file", file);
@@ -462,9 +400,8 @@ export function TournamentApp({ mode, practice = false, eventId }) {
     <header className="top-bar">
       <div className="top-inner">
         <Link href="/" aria-label={`${state.event?.title || eventTitle}, inicio`}><Brand/></Link>
-        <nav aria-label="Modos del torneo">
-          <Link href="/ensayo" aria-current={practice && !live ? "page" : undefined}>Ensayo</Link>
-          <Link href="/organizador" aria-current={!dashboard && !practice && signedIn ? "page" : undefined}>Oficial</Link>
+        <nav aria-label="Navegación del torneo">
+          <Link href="/organizador" aria-current={!dashboard && signedIn ? "page" : undefined}>Organizador</Link>
           <Link href={liveUrl} aria-current={live ? "page" : undefined}><Radio size={15} /> {finished?"Resultados":"En vivo"}</Link>
         </nav>
       </div>
@@ -473,35 +410,30 @@ export function TournamentApp({ mode, practice = false, eventId }) {
       <section className="hero">
         <div className="hero-content">
           <span className={`mode-tag ${live && connected && !finished ? "on-air" : ""}`}>
-            {demo ? <Sparkles size={14} /> : <Radio size={14} />}
-            {finished ? "Torneo finalizado" : dashboard ? "Administrador" : demo ? "Modo demo" : practice ? "Ensayo general" : live ? connected ? "En vivo · Oficial" : "Tablero oficial" : "Sorteo oficial"}
+            <Radio size={14} />
+            {finished ? "Torneo finalizado" : dashboard ? "Administrador" : live ? connected ? "En vivo · Oficial" : "Tablero oficial" : "Sorteo oficial"}
           </span>
           {state.event && state.event.title!==eventTitle ? <h1 style={{overflowWrap:"anywhere"}}>{state.event.title}</h1> : <EventHeading />}
-          <p>{[state.event?.date?.split("-").reverse().join("/"),state.event?.place,state.event?.description].filter(Boolean).join(" · ") || (finished ? "Torneo finalizado · Resultados y tarjetas" : dashboard ? "Revisa la configuración y administra el sorteo oficial." : demo ? "Ensaya el sorteo con 44 jugadores ficticios." : live ? "Sigue el sorteo, los cruces y los resultados." : "Carga tu nómina y organiza el sorteo del torneo.")}</p>
+          <p>{[state.event?.date?.split("-").reverse().join("/"),state.event?.place,state.event?.description].filter(Boolean).join(" · ") || (finished ? "Torneo finalizado · Resultados y tarjetas" : dashboard ? "Revisa la configuración y administra el sorteo oficial." : live ? "Sigue el sorteo, los cruces y los resultados." : "Carga tu nómina y organiza el sorteo del torneo.")}</p>
         </div>
-        {(signedIn || live || demo) && <div className="hero-actions">
-          {demo ? <a className="hero-link" href="/demo-jugadores.xlsx" download><ArrowDownToLine size={17} /> Excel de ejemplo</a>
-            : <button className="hero-link" onClick={share}><Share2 size={17} /> Copiar enlace</button>}
+        {(signedIn || live) && <div className="hero-actions">
+          <button className="hero-link" onClick={share}><Share2 size={17} /> Copiar enlace</button>
           {signedIn && <button className="hero-link" disabled={busy} onClick={logout}>Cerrar sesión</button>}
         </div>}
       </section>
 
       {state.event?.cover && <img className="event-cover" src={state.event.cover} alt="Portada del torneo"/>}
-      {practice && <div className="practice-banner">Ensayo general · Resultados no oficiales</div>}
-      {signedIn && !dashboard && <div className="draw-context">
+      {signedIn && !dashboard && (!finished || state.isAdmin) && <div className="draw-context">
         {!finished && <a className="jump-draw" href="#sorteo"><ArrowDown size={16}/> {jumpLabel}</a>}
         {state.isAdmin && <a href="/administrador">Panel de administrador</a>}
-        <a className="switch-environment" href={practice ? "/organizador" : "/ensayo"}>{practice ? "Ir al oficial" : "Ir al ensayo"} →</a>
       </div>}
       {error && <div role="alert" className="message error">{error}</div>}
       {notice && <div role="status" className="message"><Check size={16} /> {notice}</div>}
-      {signedIn && !practice && <EventHub state={state} execute={execute} busy={busy} admin={dashboard}/>}
-      {state.done && <DemoPhotos.Provider value={demo ? photos : null}>
-        <TournamentFinal state={state} practice={practice} demo={demo}/>
-      </DemoPhotos.Provider>}
+      {signedIn && <EventHub state={state} execute={execute} busy={busy} admin={dashboard}/>}
+      {state.done && <TournamentFinal state={state}/>}
 
       {!ready ? <p role="status" className="loading">Cargando torneo…</p>
-        : !demo && !live && !signedIn ? <Login practice={practice} dashboard={dashboard} onLogin={login} busy={busy} />
+        : !live && !signedIn ? <Login dashboard={dashboard} onLogin={login} busy={busy} />
         : dashboard ? <AdminPanel state={state} busy={busy} execute={execute}
             refresh={refreshAll}>
             {!finished && !!state.roster.length && <NameCorrections state={state} execute={execute} busy={busy}/>}
@@ -516,47 +448,38 @@ export function TournamentApp({ mode, practice = false, eventId }) {
             </li>)}
           </ol>
           {signedIn && !!state.roster.length && !state.photoScope && <p className="message">Abre Fotografías y habilita esta nómina para generar usuarios.</p>}
-          {signedIn && state.preparation && <PreparationPanel key={"preparation-"+state.photoScope} state={state} practice={practice} busy={busy}
+          {signedIn && state.preparation && <PreparationPanel key={"preparation-"+state.photoScope} state={state} busy={busy}
             refresh={refreshAll} onAccountsChange={onAccountsChange}/>}
           {signedIn && state.roster.length>0 && <NameCorrections state={state} execute={execute} busy={busy}/>}
           {signedIn && state.photoScope && <AccountsPanel key={"accounts-"+state.photoScope} state={state} refresh={refreshAll} onAccountsChange={onAccountsChange}/>}
-          {!live && !!state.roster.length && <PhotosPanel demo={demo} state={state} onPhotos={setPhotos} refreshDraw={refreshDraw} />}
-          <DemoPhotos.Provider value={demo ? photos : null}>
+          {!live && !!state.roster.length && <PhotosPanel state={state} refreshDraw={refreshDraw} />}
           {batch && <QuickDrawShow key={batch.key} state={batch.state} start={batch.start} mode={drawMode} onFinish={finishBatch} onSkip={()=>{
             if (!live && closing) execute({type:"finishBatch"});
             finishBatch();
           }}/>}
           <div id="sorteo" data-preparing={preparingRoster} className={live ? "workspace public-workspace" : "workspace"}>
             <div className="board">
-              {closing ? (!batch && <TeamShow state={state} live={live} practice={practice} demo={demo} busy={busy} execute={execute} offset={clockOffset.current}/>) : <>
+              {closing ? (!batch && <TeamShow state={state} live={live} busy={busy} execute={execute} offset={clockOffset.current}/>) : <>
               <div className="board-meter">
                 <BoardHeading total={TOTAL} assigned={visibleState.picks.length} />
                 <div className="progress" aria-hidden><i style={{ width: `${visibleState.picks.length / TOTAL * 100}%` }} /></div>
               </div>
-              {signedIn && <CopyTeams state={visibleState} practice={practice}/>}
-              {!live && (demo || practice || state.confirmed) && stage === "players" && <div className="draw-presentation" role="group" aria-label="Presentación del sorteo">
+              {signedIn && <CopyTeams state={visibleState}/>}
+              {!live && state.confirmed && stage === "players" && <div className="draw-presentation" role="group" aria-label="Presentación del sorteo">
                 {[["packs","Sobres"],["wheel","Ruleta"]].map(([mode,label])=><button key={mode}
                   className={presentation===mode ? "primary":"secondary"}
                   aria-pressed={presentation===mode} disabled={busy || !!batch || wheelRevealing}
                   onClick={()=>{if (presentation!==mode) execute({type:"presentation",mode})}}>{label}</button>)}
               </div>}
               {waitingForKit ? <h2>Equipos listos para las camisetas</h2> : <DrawReveal state={wheelState} event={reveal} drawing={drawing} busy={busy} live={live} onWheelFinish={finishWheel} onDisplay={live?onDisplay:undefined}
-                openPack={!live && (demo || practice || state.confirmed) && stage === "players" ? () => execute({ type: "pick" }) : undefined} />}
-              {!live && presentation!=="wheel" && (demo || practice || state.confirmed) && stage === "players" &&
+                openPack={!live && state.confirmed && stage === "players" ? () => execute({ type: "pick" }) : undefined} />}
+              {!live && presentation!=="wheel" && state.confirmed && stage === "players" &&
                 <QuickDrawButtons assigned={state.picks.length} mode={drawMode} busy={busy} execute={execute}/>}
-              <TeamsBoard state={visibleState} practice={practice} demo={demo} reveal={drawing || wheelRevealing ? null : reveal} />
+              <TeamsBoard state={visibleState} reveal={drawing || wheelRevealing ? null : reveal} />
               </>}
             </div>
-            {!live && <DrawControls closing={closing} practice={practice} state={visibleState} stage={stageOf(visibleState)} demo={demo} busy={busy || wheelRevealing} reviewRoster={reviewRoster} cancelReview={()=>setReviewRoster(null)} execute={execute} upload={upload} reset={() => {
-              if (window.confirm("¿Reiniciar el ensayo desde el primer jugador?")) {
-                setError("");
-                setNotice("");
-                setReveal(null);
-                saveDemo(makeDraw(DEMO_ROSTER));
-              }
-            }} />}
+            {!live && <DrawControls closing={closing} state={visibleState} stage={stageOf(visibleState)} busy={busy || wheelRevealing} reviewRoster={reviewRoster} cancelReview={()=>setReviewRoster(null)} execute={execute} upload={upload} />}
           </div>
-          </DemoPhotos.Provider>
           <MatchBoard state={state} />
         </>}
     </main>

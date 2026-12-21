@@ -47,12 +47,9 @@ summary{cursor:pointer}
 .shell .hero-link{background:#0a1728db;border-color:#bbd8ef59}
 .shell .mode-tag{font-size:11px;letter-spacing:.14em;background:none;border:0;padding:0;display:inline-flex;align-items:center}
 .shell .mode-tag svg{width:18px;height:18px}
-.shell .practice-banner{padding:9px 10px;font-size:13px;line-height:1.35;background:#392b13;border:1px solid #8e7137;color:#ffe1a6}
 .draw-context .jump-draw{align-items:center;display:flex;gap:6px;min-height:44px}
-.draw-context .switch-environment{margin-left:auto;color:var(--muted)}
 #partidos,.workspace .reveal,.team-summary,.trophy-room,#my-card,.ta{scroll-margin-top:60px}
 #sorteo{scroll-margin-top:12px}
-.practice-banner~#sorteo{scroll-margin-top:60px}
 .shell .steps{margin:16px 0;border-radius:10px}
 .shell .steps li{background:var(--surface);font-size:14px;gap:8px}
 .shell .steps li.active{background:#20352d}
@@ -232,8 +229,6 @@ body:has(dialog[open]){overflow:hidden}
   .top-inner nav a{font-size:13px;padding:0 10px}
   .draw-context{margin-block:8px;gap:6px 12px}
   .draw-context a{display:flex;align-items:center;min-height:40px}
-  .draw-context:has(.jump-draw + a + a) .switch-environment{display:none}
-  .draw-context:empty,.draw-context:has(.switch-environment:only-child){display:none}
   .shell .steps{grid-template-columns:repeat(6,minmax(0,1fr));margin:10px 0;gap:0}
   .shell .steps li{font-size:clamp(11px,2.8vw,14px);letter-spacing:-.02em;gap:4px;padding:9px 0}
   .shell .prep-counts{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}

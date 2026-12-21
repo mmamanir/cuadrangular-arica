@@ -32,7 +32,7 @@ export function TeamPitch({ picks, highlight, onView }) {
 }
 
 
-export function TeamsBoard({ state, reveal, initialStats, practice, demo }) {
+export function TeamsBoard({ state, reveal, initialStats }) {
   const [viewing, setViewing] = useState(null);
   const dialog = useRef(null);
   const selected = state.picks.find((pick) => pick.id === viewing);
@@ -53,7 +53,7 @@ export function TeamsBoard({ state, reveal, initialStats, practice, demo }) {
         <DownloadImage state={state} player={selected}/>
       </div>}
     </dialog>
-    <TeamAnalysis state={state} view={setViewing} initialStats={initialStats} practice={practice} demo={demo}>
+    <TeamAnalysis state={state} view={setViewing} initialStats={initialStats}>
     {(open,teams)=><div className="team-grid">
     {(teams?.map(t=>t.id) ?? TEAM_IDS).map((team) => {
       const picks = state.picks.filter((pick) => pick.team === team);

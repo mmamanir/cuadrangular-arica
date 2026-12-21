@@ -9,7 +9,7 @@ const labels={
   entered:"Ya ingresaron",awaitingLogin:"Esperan primer ingreso",photos:"Fotos ingresadas"
 };
 
-export function PreparationPanel({state,practice,busy,refresh,onAccountsChange}) {
+export function PreparationPanel({state,busy,refresh,onAccountsChange}) {
   const [selected,select]=useState(null);
   const [contact,setContact]=useState(null);
   const [working,setWorking]=useState(false);
@@ -23,7 +23,7 @@ export function PreparationPanel({state,practice,busy,refresh,onAccountsChange})
   const lists=preparationLists(state);
   const accounts=new Set(lists.accounts.map(p=>p.id));
   const disabled=busy || working;
-  const rosterStatus=!state.roster.length?"Por cargar":practice?"Cargada":state.confirmed?"Confirmada":"Por confirmar";
+  const rosterStatus=!state.roster.length?"Por cargar":state.confirmed?"Confirmada":"Por confirmar";
   async function run(action) {
     setWorking(true);setError("");setContact(null);
     try {await action()} catch(e) {setError(e.message)} finally {setWorking(false)}
@@ -63,10 +63,10 @@ export function PreparationPanel({state,practice,busy,refresh,onAccountsChange})
   </section>;
 }
 
-export function CopyTeams({state,practice}) {
+export function CopyTeams({state}) {
   const [copied,setCopied]=useState("");
   const [manual,setManual]=useState(false);
-  const text=teamMessage(state,practice);
+  const text=teamMessage(state);
   async function copy() {
     try {await navigator.clipboard.writeText(text);setCopied(text);setManual(false)}
     catch {setManual(true);setCopied("")}

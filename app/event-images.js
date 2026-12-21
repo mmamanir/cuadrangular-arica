@@ -1,5 +1,4 @@
-import {useContext,useState} from "react";
-import {DemoPhotos} from "./player-card";
+import {useState} from "react";
 import {Download} from "lucide-react";
 import {cardLines} from "../lib/player-card";
 import {CARD,cardLettering,photoOf} from "./card-design";
@@ -8,8 +7,8 @@ import {standings} from "../lib/events";
 import {eventTitle} from "../lib/event";
 import {poster,artwork,pngFile,downloadFile,gold,lime} from "./poster";
 
-async function portraitSource(player,demo) {
-  const src=photoOf(player,demo);
+async function portraitSource(player) {
+  const src=photoOf(player);
   if (src) {
     try {return {photo:await artwork(src)}} catch { /* A removed photo uses the same fallback as the live card. */ }
   }
@@ -41,10 +40,10 @@ function paintFace(c,{photo,silhouette}) {
   c.restore();
 }
 
-async function playerImage(state,p,demo) {
+async function playerImage(state,p) {
   const [sheet,foil,portrait]=await Promise.all([
     poster(1440,state.event?.title || eventTitle),
-    artwork(CARD.foil),portraitSource(p,demo),
+    artwork(CARD.foil),portraitSource(p),
     document.fonts.load('600 76px "'+CARD.font+'"'),
     document.fonts.load('360 57px "'+CARD.font+'"')
   ]);
@@ -79,7 +78,7 @@ async function playerImage(state,p,demo) {
   return canvas;
 }
 
-async function resultImage(state,champion,demo) {
+async function resultImage(state,champion) {
   const sheet=await poster(1350,state.event?.title || eventTitle);
   const {canvas,c,text,box}=sheet;
   const rows=standings(state), team=rows[0].team;
@@ -93,7 +92,7 @@ async function resultImage(state,champion,demo) {
     await Promise.all(players.map(async(p,i)=>{
       const count=Math.min(4,players.length-Math.floor(i/4)*4);
       const x=540+(i%4-(count-1)/2)*248, y=435+Math.floor(i/4)*244;
-      const image=await portraitSource(p,demo);
+      const image=await portraitSource(p);
       c.save();
       c.beginPath();
       c.arc(x,y+80,80,0,Math.PI*2);
@@ -128,14 +127,13 @@ async function resultImage(state,champion,demo) {
 }
 
 export function DownloadImage({state,player,champion=false}) {
-  const demo=useContext(DemoPhotos);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState(false);
   const label=player?"tarjeta":champion?"campeón":"resumen";
   async function save(){
     setBusy(true);setError(false);
     try {
-      const canvas=player?await playerImage(state,player,demo):await resultImage(state,champion,demo);
+      const canvas=player?await playerImage(state,player):await resultImage(state,champion);
       downloadFile(await pngFile(canvas,label+(player?"-"+player.id:"")));
     } catch {setError(true)} finally {setBusy(false)}
   }

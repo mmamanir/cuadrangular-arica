@@ -5,7 +5,7 @@ import { DEMO_ROSTER } from "../lib/demo-roster.js";
 import { executeDraw,selectDraw } from "../lib/environments.js";
 import { currentEvent, archives, standings } from "../lib/events.js";
 
-const run=(s,command,admin=false)=>executeDraw(s,false,command,()=>0,"next-cup",{admin});
+const run=(s,command,admin=false)=>executeDraw(s,command,()=>0,"next-cup",{admin});
 let s={...makeDraw(DEMO_ROSTER),photoScope:"original",confirmed:true};
 s=run(s,{type:"pickBatch",count:"all"});
 for(const color of ["rojo","verde","azul","negro"]) s=run(s,{type:"color",color});
@@ -27,7 +27,6 @@ test("el desempate decide el podio sin sumar goles inexistentes",()=>{
 
 test("crear un torneo preserva el anterior y mantiene privado su registro",()=>{
   assert.throws(()=>run(s,{type:"newEvent",title:"No"}));
-  assert.throws(()=>executeDraw(done,true,{type:"newEvent",title:"No"},()=>0,"bad"));
   assert.equal(next.roster.length,0);
   assert.equal(next.photoScope,undefined);
   assert.equal(currentEvent(next).title,"Copa 2027");
@@ -39,7 +38,7 @@ test("crear un torneo preserva el anterior y mantiene privado su registro",()=>{
   assert.doesNotMatch(JSON.stringify(old.draw),/"(level|age|roster|history|pair|directory|photoScope)":/);
   const loaded=run(next,{type:"import",rows:DEMO_ROSTER});
   assert.equal(archives(loaded).length,1);
-  assert.equal(selectDraw(loaded,false).catalog,undefined);
+  assert.equal(selectDraw(loaded).catalog,undefined);
   const cmd={type:"deleteArchive",id:old.event.id,title:old.event.title};
   assert.throws(()=>run(loaded,cmd));
   assert.throws(()=>run(loaded,{...cmd,title:"otro"},true));

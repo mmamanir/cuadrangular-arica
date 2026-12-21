@@ -1,13 +1,13 @@
 import { validName,saveEnvironment,environment } from "../../../lib/environments.js";
 import { currentEvent } from "../../../lib/events.js";
-import { isPractice } from "../../../lib/player-mode.js";
+import { retiredMode } from "../../../lib/player-mode.js";
 import { activeRows } from "../../../lib/player-registry.js";
 import { NextResponse } from "next/server";
 import { getAuth } from "../../../lib/auth.js";
 import { loadTournament,saveTournament } from "../../../lib/database.js";
 import { photos,withPhotos } from "../../../lib/photos.js";
 import { publicDraw } from "../../../lib/tournament.js";
-import { revealCode,authenticate,authenticateLink,createAccessLink,playerCookie,currentPlayer,generateAccounts,listAccounts,logout,SESSION_SECONDS } from "../../../lib/accounts.js";
+import { revealCode,authenticate,authenticateLink,createAccessLink,COOKIE,currentPlayer,generateAccounts,listAccounts,logout,SESSION_SECONDS } from "../../../lib/accounts.js";
 
 export const dynamic="force-dynamic";
 const json=(data,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
@@ -16,10 +16,10 @@ const failed=()=>json({error:"No se pudo acceder a los usuarios."},503);
 const forbidden=()=>json({error:"Inicia sesión para continuar."},401);
 
 export async function GET(request) {
+  if (retiredMode(request)) return json({error:"Este modo ya no está disponible."},410);
   try {
     const {state:stored,revision}=await loadTournament();
-    const practice=isPractice(request);
-    const state=environment(stored,practice);
+    const state=environment(stored);
     const scope=state.photoScope;
     if(new URL(request.url).searchParams.has("admin")) {
       if (!await admin(request)) return forbidden();
@@ -29,21 +29,21 @@ export async function GET(request) {
     const person=account && state.roster.find(p=>p.id===account.player);
     if (!person) return forbidden();
     const portrait=(await photos(scope,true)).find(r=>r.player===person.id);
-    const photo=portrait && portrait.status!=="open" ? {status:portrait.status,src:"/api/photos?image="+portrait.version+(practice?"&practice=1":"")} : null;
-    const draw=await withPhotos(publicDraw(state),scope,practice);
-    if(!practice) draw.event=currentEvent(stored);
-    return json({name:person.name,position:person.position,id:person.id,photo,draw,practice:Boolean(practice),requestedName:state.nameRequests?.[person.id]});
+    const photo=portrait && portrait.status!=="open" ? {status:portrait.status,src:"/api/photos?image="+portrait.version} : null;
+    const draw=await withPhotos(publicDraw(state),scope);
+    draw.event=currentEvent(stored);
+    return json({name:person.name,position:person.position,id:person.id,photo,draw,requestedName:state.nameRequests?.[person.id]});
   } catch {return failed();}
 }
 
 export async function POST(request) {
+  if (retiredMode(request)) return json({error:"Este modo ya no está disponible."},410);
   try {
     if(request.headers.get("origin")!==new URL(process.env.BETTER_AUTH_URL || request.url).origin ||
       !request.headers.get("content-type")?.startsWith("application/json")) return json({error:"Solicitud inválida."},403);
     const {action,username,password,scope,player,link,name}=await request.json();
     const {state:stored,revision}=await loadTournament();
-    const practice=isPractice(request);
-    const state=environment(stored,practice);
+    const state=environment(stored);
     if(action==="login" || action==="loginLink" || action==="logout") {
       let token="";
       if(action==="loginLink") {
@@ -56,17 +56,17 @@ export async function POST(request) {
         if(!token) return json({error:"Revisa el usuario y la clave. Tras varios intentos, espera cinco minutos."},401);
       } else await logout(request,state.photoScope);
       const response=json({ok:true});
-      response.cookies.set(playerCookie(request),token,{httpOnly:true,sameSite:"lax",path:"/",secure:request.headers.get("origin").startsWith("https:"),maxAge:token?SESSION_SECONDS:0});
+      response.cookies.set(COOKIE,token,{httpOnly:true,sameSite:"lax",path:"/",secure:request.headers.get("origin").startsWith("https:"),maxAge:token?SESSION_SECONDS:0});
       return response;
     }
     if(action==="requestName"){
-      if (!practice && state.done) return json({error:"Este torneo está cerrado."},409);
+      if (state.done) return json({error:"Este torneo está cerrado."},409);
       const account=await currentPlayer(request,state.photoScope);
       if(!account || !state.roster.some(p=>p.id===account.player)) return forbidden();
       let value;
       try {value=validName(name)} catch(e){return json({error:e.message},422)}
       const next={...state,nameRequests:{...state.nameRequests,[account.player]:value}};
-      return await saveTournament(revision,saveEnvironment(stored,practice,next)) ? json({ok:true}) : json({error:"El sorteo cambió. Intenta nuevamente."},409);
+      return await saveTournament(revision,saveEnvironment(stored,next)) ? json({ok:true}) : json({error:"El sorteo cambió. Intenta nuevamente."},409);
     }
     if(!await admin(request)) return forbidden();
     if(!scope || scope!==state.photoScope) return json({error:"Actualiza la nómina antes de generar cuentas."},409);
