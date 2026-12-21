@@ -19,6 +19,7 @@ import { BoardHeading, Brand, MatchBoard, TeamsBoard } from "./scoreboard";
 import { QuickDrawButtons, QuickDrawShow } from "./quick-draw";
 import { TeamShow } from "./team-show";
 import { AdminPanel } from "./admin-panel";
+import { organizerLogin } from "../lib/roles";
 
 const DEMO_KEY = "arica:demo:v2";
 const defaultDemo = makeDraw(DEMO_ROSTER);
@@ -91,7 +92,7 @@ function Login({ onLogin, busy, practice, dashboard }) {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
       const username=form.get("username").trim().toLowerCase();
-      const email=username==="admin" ? "administrador@example.com" : username==="org" ? "organizador@example.com" : username;
+      const email=username==="admin" ? "administrador@example.com" : username==="org" ? organizerLogin : username;
       onLogin(email, form.get("password"));
     }}>
       <label htmlFor="username">Usuario o correo</label>

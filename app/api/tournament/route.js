@@ -10,6 +10,7 @@ import { localDemo } from "../../../lib/demo-draw.js";
 import { DEMO_ROSTER } from "../../../lib/demo-roster.js";
 import { pairSettings } from "../../../lib/pairing-rule.js";
 import { readRoster } from "../../../lib/workbook.js";
+import { privileges } from "../../../lib/roles.js";
 
 export const dynamic = "force-dynamic";
 const json = (data, status = 200) => Response.json(data, {
@@ -22,14 +23,6 @@ function failure(error) {
   if (error instanceof StoreUnavailable) return json({ error: error.message }, 503);
   console.error("Error en sorteo", error);
   return json({ error: "El sorteo no está disponible. Revisa la configuración de la base de datos." }, 503);
-}
-
-function privileges(session) {
-  const email=session?.user?.email;
-  const adminEmail=process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const organizerEmail=process.env.ORGANIZER_EMAIL?.trim().toLowerCase();
-  return {email,organizer:Boolean(organizerEmail && organizerEmail===email?.toLowerCase()),
-    admin:Boolean(adminEmail && adminEmail!==organizerEmail && adminEmail===email?.toLowerCase())};
 }
 
 function adminPanel(request,session) {
