@@ -46,6 +46,14 @@ function practiceSummary(stored) {
 
 function dashboardDetails(view,stored,request) {
   view.practiceSummary=practiceSummary(stored);
+  const rehearsal=environment(stored,true);
+  if (rehearsal.roster.length && !rehearsal.done) {
+    view.practiceSettings={
+      roster:rehearsal.roster.map(({id,name,position,pot})=>({id,name,position,pot})),
+      started:!!rehearsal.picks.length,
+      pairSettings:pairSettings(rehearsal,rehearsal.pair)
+    };
+  }
   if (localDemo(new URL(request.url).host)) {
     const demo=makeDraw(DEMO_ROSTER);
     view.demoSettings={roster:demo.roster,pairSettings:pairSettings(demo,stored.demoPair)};
@@ -189,7 +197,10 @@ export async function POST(request) {
         accounts:accounts.filter(a=>ids.has(a.player)).length,
         photos:portraits.filter(p=>ids.has(p.player) && p.status!=="open").length};
     }
-    const next = executeDraw(current.state,practice,command,randomInt,scope,privileges(session));
+    const configurePractice=command.type==="configurePracticePair";
+    if (configurePractice && !dashboard) throw new AdministratorRequired("Acceso restringido.");
+    const next = executeDraw(current.state,configurePractice || practice,
+      configurePractice ? {...command,type:"configurePair"} : command,randomInt,scope,privileges(session));
     if (!await saveTournament(revision, next)) {
       return json({ error: "El sorteo cambió. Se actualizó el tablero. Intenta de nuevo." }, 409);
     }

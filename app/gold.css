@@ -25,3 +25,20 @@
   .is-emerging .pacific-card::after{animation:shine 1s .45s ease-out}
   .card-dialog[open] .pacific-card::after,#my-card .pacific-card::after,.profile .pacific-card::after{animation:shine 1s .25s ease-out}
 }
+
+.card-club{position:absolute}
+.card-content{position:absolute;inset:0;isolation:isolate}
+.pacific-card[aria-busy=true]{container-type:inline-size;mask:none}
+.pacific-card[aria-busy=true]::after{display:none}
+.card-wait{
+  position:absolute;inset:0;display:grid;place-items:center;align-content:center;
+  gap:12px;color:#ffe8a5;font:600 clamp(10px,6cqw,16px)/1.2 var(--heading);
+  letter-spacing:.04em;text-align:center;text-transform:uppercase;
+}
+.card-wait i{width:min(42px,25cqw);aspect-ratio:1;border:3px solid #ffdf8f33;border-top-color:#ffdf8f;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+  .card-wait{animation:card-wait-in .14s .12s both}
+  .card-wait i{animation:refresh-loop .78s linear infinite}
+  .pacific-card[aria-busy=false] .card-content{animation:card-wait-in .16s ease-out}
+}
+@keyframes card-wait-in{from{opacity:0}to{opacity:1}}

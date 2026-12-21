@@ -315,3 +315,7 @@
 .final-confetti i:nth-child(3n+1) {background:var(--accent)}
 @keyframes final-fall {from{transform:translate(-25px,0) rotate(0)}to{transform:translate(40px,740px) rotate(670deg) rotateX(460deg)}}
 @media(prefers-reduced-motion:reduce){.final-confetti {display:none}}
+
+.wheel-prize:has([aria-busy=true]),.wheel-prize:has([aria-busy=true]) .wheel-card{animation:none!important}
+.wheel-prize:has([aria-busy=true]) :is(.wheel-rays,.wheel-confetti){display:none}
+.wheel-prize:has([aria-busy=true])::before{display:none}

@@ -25,7 +25,7 @@ export function getReveal(previous, next) {
 // Give the card time to open and be read before moving to the pitch.
 export const CARD_READ_MS = 2100;
 
-function PackStage({ state, event, drawing, busy, openPack, live }) {
+function PackStage({ state, event, drawing, busy, openPack, live, onDisplay }) {
   const player = drawing ? null : state.picks.at(-1);
   const slot = nextSlot(state);
   const ready = Boolean(state.roster?.length || state.rosterCount);
@@ -35,6 +35,8 @@ function PackStage({ state, event, drawing, busy, openPack, live }) {
   const choice = view?.key === eventKey ? view?.scene : null;
   const onPitch = Boolean(player && (choice === "pitch" || (!choice && eventKey === null)));
   const emerging = Boolean(player && eventKey !== null && !choice);
+  const [loadedKey,setLoadedKey]=useState(null);
+  const cardReady=eventKey===loadedKey;
   const teammates = player ? state.picks.filter((pick) => pick.team === player.team) : [];
 
   useEffect(() => {
@@ -46,12 +48,14 @@ function PackStage({ state, event, drawing, busy, openPack, live }) {
         stageElement.current.scrollIntoView({ block: "start", behavior: reduced ? "instant" : "smooth" });
       }
     }
+    if (!cardReady) return;
+    onDisplay?.(CARD_READ_MS+1300);
     const timer = window.setTimeout(() => {
       // Keep a manually selected scene, including when the user revisits the card.
       setView((current) => current?.key === eventKey ? current : { key: eventKey, scene: "pitch" });
     }, reduced ? 900 : CARD_READ_MS);
     return () => window.clearTimeout(timer);
-  }, [eventKey, drawing, live]);
+  }, [eventKey, drawing, live, cardReady, onDisplay]);
 
   const caption = drawing ? "Abriendo sobre" : player ? "Última incorporación" : "Sobre de jugador";
   const title = player ? player.name : ready && slot ? positionLabel(slot.position) : "Esperando la nómina";
@@ -71,20 +75,20 @@ function PackStage({ state, event, drawing, busy, openPack, live }) {
       <div className="pack-copy" aria-live="polite" role="status" aria-atomic="true">
         <small>{caption}</small><h3>{title}</h3>{detail && <p>{detail}</p>}
       </div>
-      <div className={`pack-display${drawing ? " is-opening" : emerging ? " is-emerging" : ""}`}
+      <div className={`pack-display${drawing ? " is-opening" : emerging && cardReady ? " is-emerging" : ""}`}
         key={drawing ? "opening" : eventKey ?? "rest"}>
         <div className="pack-light" aria-hidden="true" />
-        {emerging && <div className="foil-shell" aria-hidden="true">
+        {emerging && cardReady && <div className="foil-shell" aria-hidden="true">
           <div className="foil-half"><SealedPack title={state.event?.title}/></div>
           <div className="foil-half"><SealedPack title={state.event?.title}/></div>
         </div>}
-        {emerging && <div className="pack-sparks" aria-hidden="true">{Array.from({ length: 12 }, (_, i) =>
+        {emerging && cardReady && <div className="pack-sparks" aria-hidden="true">{Array.from({ length: 12 }, (_, i) =>
           <i key={i} style={{ "--angle": `${i * 30}deg` }} />)}</div>}
-        {player ? <PlayerCard player={player} team={teamName(state, player.team)} /> : <SealedPack title={state.event?.title}/>}
+        {player ? <PlayerCard onReady={()=>setLoadedKey(eventKey)} player={player} team={teamName(state, player.team)} /> : <SealedPack title={state.event?.title}/>}
       </div>
     </>}
     {(openPack || player) && <div className="scene-actions">
-      {player && <button type="button" className="secondary" onClick={() => setView({
+      {player && <button type="button" className="secondary" disabled={emerging && !cardReady} onClick={() => setView({
         key: eventKey, scene: onPitch ? "card" : "pitch",
       })}>{onPitch ? "Ver carta" : "Ver cancha"}</button>}
       {openPack && <button className="primary pack-open" type="button" disabled={busy || emerging} onClick={openPack}>
@@ -94,10 +98,10 @@ function PackStage({ state, event, drawing, busy, openPack, live }) {
   </section>;
 }
 
-export function DrawReveal({ state, event, drawing, busy, openPack, live, onWheelFinish }) {
+export function DrawReveal({ state, event, drawing, busy, openPack, live, onWheelFinish, onDisplay }) {
   if (!event || event.type === "player" || drawing || openPack) {
-    if (drawPresentation(state.presentation)==="wheel") return <WheelStage state={state} event={event} busy={busy} draw={openPack} onFinish={onWheelFinish}/>;
-    return <PackStage state={state} event={event} drawing={drawing} busy={busy} openPack={openPack} live={live} />;
+    if (drawPresentation(state.presentation)==="wheel") return <WheelStage state={state} event={event} busy={busy} draw={openPack} onFinish={onWheelFinish} onDisplay={onDisplay}/>;
+    return <PackStage state={state} event={event} drawing={drawing} busy={busy} openPack={openPack} live={live} onDisplay={onDisplay} />;
   }
   const kit = event?.type === "kit" ? COLORS.find(({ id }) => id === event.color) : null;
   let caption = "Camiseta asignada";

@@ -25,18 +25,19 @@ function Lineup({state,team}) {
 export function TeamShow({state,live,practice,demo,busy,execute,offset}) {
   const frame=useRef(null);
   const [now,setNow]=useState(Date.now);
+  const [revealedAt,setRevealedAt]=useState(null);
   const [reduced]=useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const last=state.picks.at(-1);
   const wheel=last.presentation==="wheel";
   const start=typeof state.closing==="number" ? state.closing : 0;
-  const elapsed=now+offset-start-(wheel ? 0 : CELEBRATION_MS);
+  const elapsed=now+offset-(revealedAt ?? start)-(wheel ? 0 : CELEBRATION_MS);
   const index=Math.max(wheel ? 0 : -1,Math.floor(elapsed/TEAM_MS));
   const summary=!start || index>=TEAM_IDS.length || reduced;
   useEffect(()=>{
-    if (summary) return;
+    if (summary || (index<0 && !revealedAt)) return;
     const timer=setTimeout(()=>setNow(Date.now()),Math.max(20,(index+1)*TEAM_MS-elapsed));
     return ()=>clearTimeout(timer);
-  },[summary,index,elapsed]);
+  },[summary,index,elapsed,revealedAt]);
   useEffect(()=>{
     if (!live) frame.current?.scrollIntoView({block:"nearest",behavior:"instant"});
   },[live,summary]);
@@ -52,9 +53,16 @@ export function TeamShow({state,live,practice,demo,busy,execute,offset}) {
   </section>;
   return <section ref={frame} className="team-show" aria-live="polite">
     {index<0 ? <div className="show-celebration">
-      <div className="final-confetti" aria-hidden="true">{Array.from({length:48},(_,i)=>
-        <i key={i} style={{left:(i*37%100)+"%",animationDelay:(i%11)*95+"ms"}}/>)}</div>
-      <div className="is-emerging"><PlayerCard player={last} team={teamName(state,last.team)}/></div>
+      {revealedAt && <div className="final-confetti" aria-hidden="true">{Array.from({length:48},(_,i)=>
+        <i key={i} style={{left:(i*37%100)+"%",animationDelay:(i%11)*95+"ms"}}/>)}</div>}
+      <div className={revealedAt?"is-emerging":undefined}>
+        <PlayerCard player={last} team={teamName(state,last.team)} onReady={()=>{
+          if(revealedAt) return;
+          const time=Date.now();
+          setNow(time);
+          setRevealedAt(time+offset);
+        }}/>
+      </div>
       <h2>¡Los cuatro equipos están completos!</h2>
       <p>{last.name} · {teamName(state,last.team)}</p>
     </div> : <Lineup state={state} team={TEAM_IDS[index]}/>}

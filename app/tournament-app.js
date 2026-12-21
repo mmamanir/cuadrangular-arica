@@ -7,7 +7,7 @@ import { EventHeading } from "./event-title";
 import { PreparationPanel,CopyTeams } from "./organizer-summary";
 import { eventTitle } from "../lib/event";
 import { PhotosPanel } from "./photos-panel";
-import { DemoPhotos, PlayerCard } from "./player-card";
+import { DemoPhotos, MAX_CARD_WAIT_MS, PlayerCard } from "./player-card";
 import { cardLines } from "../lib/player-card";
 import Link from "next/link";
 import { ArrowDown, ArrowDownToLine, Check, ContactRound, Radio, Share2, ShieldCheck, Sparkles } from "lucide-react";
@@ -155,6 +155,8 @@ export function TournamentApp({ mode, practice = false, eventId }) {
   const closing=visibleState.picks.length===TOTAL && !Object.keys(state.colors).length && state.closing!=="colors";
   const waitingForKit=state.picks.length===TOTAL && !Object.keys(state.colors).length && state.closing==="colors";
   const queuedPlayer=queuedLast ? state.picks.at(-1) : null;
+  const liveDisplay=useRef(null);
+  const onDisplay=useCallback(ms=>liveDisplay.current?.(ms),[]);
   const finishWheel=useCallback(key=>{
     setWheelFinished(key);
     if (queuedPlayer) setReveal({type:"player",player:queuedPlayer,key:++nextRevealKey.current});
@@ -215,6 +217,7 @@ export function TournamentApp({ mode, practice = false, eventId }) {
 
     function advanceLive() {
       playbackTimer = undefined;
+      liveDisplay.current=null;
       const count = previous.picks.length;
       if (count >= target.picks.length) {
         publish(target);
@@ -231,7 +234,15 @@ export function TournamentApp({ mode, practice = false, eventId }) {
         rosterCount: target.rosterCount, picks: target.picks.slice(0, count + 1) });
       const wheelDuration = samePosition ? WHEEL_PLAYBACK_MS : LAST_PLACE_MS;
       const duration = drawPresentation(nextPlayer.presentation) === "wheel" ? wheelDuration : CARD_READ_MS + 1300;
-      playbackTimer = window.setTimeout(advanceLive, duration);
+      // Let a slow spectator read the entire card before playing the next pick.
+      const lastPack=count+1===TOTAL && drawPresentation(nextPlayer.presentation)!=="wheel";
+      if(!lastPack) liveDisplay.current=ms=>{
+        if(!active || playbackTimer===undefined) return;
+        liveDisplay.current=null;
+        window.clearTimeout(playbackTimer);
+        playbackTimer=window.setTimeout(advanceLive,ms);
+      };
+      playbackTimer = window.setTimeout(advanceLive, lastPack ? duration : duration+MAX_CARD_WAIT_MS+1000);
     }
 
     function receiveLive(snapshot) {
@@ -290,6 +301,7 @@ export function TournamentApp({ mode, practice = false, eventId }) {
       active = false;
       clearInterval(timer);
       clearTimeout(playbackTimer);
+      liveDisplay.current=null;
     };
   }, [demo, live, practice,eventId]);
 
@@ -528,7 +540,7 @@ export function TournamentApp({ mode, practice = false, eventId }) {
                   aria-pressed={presentation===mode} disabled={busy || !!batch || wheelRevealing}
                   onClick={()=>{if (presentation!==mode) execute({type:"presentation",mode})}}>{label}</button>)}
               </div>}
-              {waitingForKit ? <h2>Equipos listos para las camisetas</h2> : <DrawReveal state={wheelState} event={reveal} drawing={drawing} busy={busy} live={live} onWheelFinish={finishWheel}
+              {waitingForKit ? <h2>Equipos listos para las camisetas</h2> : <DrawReveal state={wheelState} event={reveal} drawing={drawing} busy={busy} live={live} onWheelFinish={finishWheel} onDisplay={live?onDisplay:undefined}
                 openPack={!live && (demo || practice || state.confirmed) && stage === "players" ? () => execute({ type: "pick" }) : undefined} />}
               {!live && presentation!=="wheel" && (demo || practice || state.confirmed) && stage === "players" &&
                 <QuickDrawButtons assigned={state.picks.length} mode={drawMode} busy={busy} execute={execute}/>}

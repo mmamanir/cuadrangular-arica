@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 100 100">
+ <defs>
+  <linearGradient id="navy" x2="1" y2=".3">
+   <stop stop-color="#07101e"/><stop offset=".25" stop-color="#253957"/>
+   <stop offset=".48" stop-color="#0a1628"/><stop offset=".76" stop-color="#213550"/>
+   <stop offset="1" stop-color="#050f23"/>
+  </linearGradient>
+  <pattern id="mesh" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx=".8" cy=".8" r=".4" fill="#fcf2c6" opacity=".17"/></pattern>
+  <path id="shirt" d="M35 9L15 17 2 41 18 50 23 44 21 91Q50 95 79 91L77 44 82 50 98 41 85 17 65 9Q50 14 35 9Z"/>
+ </defs>
+ <use href="#shirt" fill="url(#navy)"/>
+ <use href="#shirt" fill="url(#mesh)"/>
+ <g fill="none" stroke="#dcb972">
+  <path d="M35 9Q50 23 65 9" stroke-width="3"/>
+  <path d="M35 11L16 19M65 11L84 19M33 14L18 21M67 14L82 21"/>
+  <path d="M4 38L20 47M96 38L80 47" stroke-width="2"/>
+  <path d="M22 88Q50 92 78 88" opacity=".62"/>
+ </g>
+ <path fill="#000" opacity=".24" d="M16 20L23 44 18 50 21 44ZM84 20L77 44 82 50 79 44ZM23 44L28 72 24 84ZM77 44L72 72 76 84Z"/>
+ <path d="M50 21L51 24 55 24 52 26 53 30 50 28 47 30 48 26 45 24 49 24Z" fill="#efcc80"/>
+</svg>

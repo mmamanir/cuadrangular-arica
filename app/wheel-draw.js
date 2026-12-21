@@ -82,8 +82,8 @@ function NameWheel({ pool, winner, landed }) {
   </div>;
 }
 
-function CardEntrance({ player, team, replay }) {
-  return <div className={replay ? "wheel-prize replay" : "wheel-prize"}>
+function CardEntrance({ player, team, replay, visible, onReady }) {
+  return <div style={visible?undefined:{display:"none"}} className={replay ? "wheel-prize replay" : "wheel-prize"}>
     <div className="wheel-rays" aria-hidden="true"/>
     <div className="wheel-confetti" aria-hidden="true">
       {Array.from({length:32},(_,i) => <i key={i} style={{
@@ -92,11 +92,11 @@ function CardEntrance({ player, team, replay }) {
         "--delay":(i % 7) * 33 + "ms"
       }}/>)}
     </div>
-    <div className="wheel-card"><PlayerCard player={player} team={team}/></div>
+    <div className="wheel-card"><PlayerCard player={player} team={team} onReady={onReady}/></div>
   </div>;
 }
 
-export function WheelStage({state,event,busy,draw,onFinish}) {
+export function WheelStage({state,event,busy,draw,onFinish,onDisplay}) {
   const [phase,setPhase] = useState(null);
   const [review,setReview] = useState(null);
   const eventKey = event?.type === "player" && drawPresentation(event.player.presentation) === "wheel" ? event.key : null;
@@ -112,7 +112,9 @@ export function WheelStage({state,event,busy,draw,onFinish}) {
     ? event.player.wheelPool ?? wheelPool(state,state.picks.length-1)
     : state.roster ? wheelPool(state) : state.wheelPool ?? [];
   const automatic = eventKey !== null && event.player.position !== nextSlot?.position;
-  const final = !nextSlot && current === "card";
+  const [loadedKey,setLoadedKey]=useState(null);
+  const cardReady=loadedKey===eventKey;
+  const final = !nextSlot && current === "card" && cardReady;
 
   useEffect(() => {
     if (eventKey === null) return;
@@ -120,12 +122,18 @@ export function WheelStage({state,event,busy,draw,onFinish}) {
     const duration = automatic ? LAST_PLACE_MS : reduced ? CARD_MS : WHEEL_PLAYBACK_MS;
     const land = automatic ? null : setTimeout(() => setPhase({key:eventKey,name:"landed"}), reduced ? 0 : SPIN_MS);
     const card = setTimeout(() => setPhase({key:eventKey,name:"card"}), duration-CARD_MS);
+    return () => { clearTimeout(land); clearTimeout(card); };
+  },[eventKey,automatic]);
+
+  useEffect(()=>{
+    if(current!=="card" || !cardReady) return;
+    onDisplay?.(CARD_MS);
     const finish = setTimeout(() => {
       setPhase({key:eventKey,name:"ready"});
       onFinish?.(eventKey);
-    }, duration);
-    return () => { clearTimeout(land); clearTimeout(card); clearTimeout(finish); };
-  },[eventKey,onFinish,automatic]);
+    }, CARD_MS);
+    return () => clearTimeout(finish);
+  },[current,cardReady,eventKey,onFinish,onDisplay]);
 
   const result = (playing && !spinning) || cardVisible;
   const target = result ? latest : slot;
@@ -139,7 +147,7 @@ export function WheelStage({state,event,busy,draw,onFinish}) {
         {automatic && spinning && <div className="last-place"><img src="/club.webp" alt=""/><strong>Última plaza de {positions[slot.position].toLowerCase()}</strong></div>}
         {pool.length>1 && <NameWheel key={playing ? eventKey : "ready"} pool={pool}
           winner={playing ? latest : null} landed={playing && !spinning}/>}
-        {cardVisible && latest && <CardEntrance player={latest} team={team} replay={reviewing || !playing}/>}
+        {(cardVisible || playing) && latest && <CardEntrance key={eventKey} player={latest} team={teamName(state,latest.team)} visible={cardVisible} onReady={()=>setLoadedKey(eventKey)} replay={reviewing || !playing}/>}
       </div>
       <div className="wheel-info">
         {target && <div className="wheel-target">

@@ -7,7 +7,7 @@ import { executeDraw,selectDraw } from "../lib/environments.js";
 import { pairSettings } from "../lib/pairing-rule.js";
 
 test("turbo de demo aislado, con ruleta, sobres y tandas",()=>{
-  const ids=pairSettings(makeDraw(DEMO_ROSTER)).suggested;
+  const ids=[...pairSettings(makeDraw(DEMO_ROSTER)).suggested.slice(0,2),1,5];
   assert.ok(ids.every(Number.isInteger));
   const config={type:"configureDemoPair",players:ids};
   const run=(state,command,admin=false)=>executeDraw(state,false,command,()=>0,"official",{admin});
@@ -23,18 +23,25 @@ test("turbo de demo aislado, con ruleta, sobres y tandas",()=>{
       picked.push(...demoDrawIds({picked,presentation,command},state.demoPair,index));
     }
     assert.equal(new Set(picked).size,44);
-    assert.equal(SLOTS[picked.indexOf(ids[0])].team,SLOTS[picked.indexOf(ids[1])].team);
+    checkTeams(ids,id=>SLOTS[picked.indexOf(id)].team);
   }
   assert.equal(run(official,{...config,players:null},true).demoPair,null);
 });
 
-test("la pareja privada comparte equipo en sorteos individuales y por tandas",()=>{
+function checkTeams(ids,team) {
+  const [a,b,keeper,other]=ids.map(team);
+  assert.equal(a,b);
+  assert.equal(a,keeper);
+  assert.notEqual(a,other);
+}
+
+test("el trío privado comparte equipo en sorteos individuales y por tandas",()=>{
   const run=(state,command,admin=false)=>executeDraw(state,false,command,n=>n-1,"official",{admin});
   let state=run(emptyDraw(),{type:"import",rows:DEMO_ROSTER});
   const [first,other]=state.roster;
   const second=state.roster.find(p=>p.position!==first.position);
   const configure=players=>({type:"configurePair",players});
-  const ids=[first.id,second.id];
+  const ids=[second.id,state.roster.find(p=>p.position==="medio").id,first.id,other.id];
   assert.throws(()=>run(state,configure(ids)),/restringido/);
   assert.throws(()=>run(state,configure([first.id,other.id]),true),/cupos/);
   state=run(state,configure(ids),true);
@@ -43,17 +50,16 @@ test("la pareja privada comparte equipo en sorteos individuales y por tandas",()
   state=run(state,{type:"pick"});
   state=run(state,{type:"pickBatch",count:10});
   state=run(state,{type:"pickBatch",count:"all"});
-  const teams=ids.map(id=>state.picks.find(p=>p.id===id).team);
-  assert.equal(teams[0],teams[1]);
+  checkTeams(ids,id=>state.picks.find(p=>p.id===id).team);
   assert.ok(state.history.every(snapshot=>!snapshot.pair));
   assert.deepEqual(run(state,configure(null),true).pair,null);
 });
 
 test("solo sugiere nombres completos únicos, ignorando tildes, espacios y mayúsculas",()=>{
   const roster=[" ANDRES  MAMANI ","Miguel","Miguel Mamani Pérez"].map((name,id)=>({name,id:id+1}));
-  assert.deepEqual(pairSettings({roster}).suggested,[1,null]);
+  assert.deepEqual(pairSettings({roster}).suggested,[1,null,null,null]);
   roster.push({name:"Andrés Mamani",id:4});
-  assert.deepEqual(pairSettings({roster}).suggested,[null,null]);
+  assert.deepEqual(pairSettings({roster}).suggested,[null,null,null,null]);
 });
 
 test("turbo prioriza los nombres actuales y separa los bombos antes de empezar",()=>{
@@ -62,17 +68,17 @@ test("turbo prioriza los nombres actuales y separa los bombos antes de empezar",
   mids[0].name="ANDRES Ignacio Mamani Rivas";
   mids[1].name="Miguel Mamani Rivas";
   mids[2].name="Miguel Mamani";
+  rows[0].name="Hector Saavedra Jofre";
+  mids[4].name="Moisés Octavio Romero Huancas";
   const state=makeDraw(rows);
   const ids=pairSettings(state).suggested;
-  assert.deepEqual(ids,mids.slice(0,2).map(p=>rows.indexOf(p)+1));
+  assert.deepEqual(ids,[21,22,1,25]);
   const configure=(s,players)=>executeDraw(s,false,{type:"configurePair",players},()=>0,"official",{admin:true});
   const active=configure(state,ids);
   assert.deepEqual(configure(active,null).roster,state.roster);
   assert.equal(active.roster.filter((p,i)=>p.pot!==state.roster[i].pot).length,2);
   const result=executeDraw(active,false,{type:"pickBatch",count:"all"},()=>0,"official");
-  const pair=result.picks.filter(p=>ids.includes(p.id));
-  assert.equal(pair.length,2);
-  assert.equal(pair[0].team,pair[1].team);
+  checkTeams(ids,id=>result.picks.find(p=>p.id===id).team);
   mids[3].name="Miguel Mamani Rivas";
   assert.equal(pairSettings(makeDraw(rows)).suggested[1],null);
 });
@@ -87,4 +93,28 @@ test("la edad opcional desempata niveles dentro de cada posición",()=>{
   assert.deepEqual(sorted.slice(0,4).map(p=>p.age),[60,20,35,undefined]);
   mids[0].age=-2;
   assert.throws(()=>makeDraw(rows),/edad/);
+});
+test("el ensayo aísla Turbo, valida al arquero y mantiene las restricciones en la ruleta",()=>{
+  const run=(state,command,admin=false)=>executeDraw(state,true,command,n=>n-1,"test",{admin});
+  const initial={...makeDraw(DEMO_ROSTER),rehearsal:{...makeDraw(DEMO_ROSTER),independent:true}};
+  const ids=[21,26,2,23];
+  const configure=players=>({type:"configurePair",players});
+  assert.throws(()=>run(initial,configure(ids)),/restringido/);
+  assert.throws(()=>run(initial,configure([21,26,5,23]),true),/arquero/);
+  assert.throws(()=>run(initial,configure([21,26,2,21]),true),/distintos/);
+  let state=run(initial,configure(ids),true);
+  assert.equal(state.pair,undefined);
+  assert.equal(selectDraw(state,true).pair,undefined);
+  state=run(state,{type:"presentation",mode:"wheel"});
+  while(state.rehearsal.picks.length<44) state=run(state,{type:"pick"});
+  checkTeams(ids,id=>state.rehearsal.picks.find(p=>p.id===id).team);
+  assert.equal(state.picks.length,0);
+  assert.throws(()=>run(state,configure([21,23,2,26]),true),/cupos/);
+});
+
+test("las parejas guardadas anteriormente siguen siendo compatibles",()=>{
+  const state={...makeDraw(DEMO_ROSTER),pair:[1,21]};
+  const result=executeDraw(state,false,{type:"pickBatch",count:"all"},n=>n-1,"test");
+  const [a,b]=state.pair.map(id=>result.picks.find(p=>p.id===id));
+  assert.equal(a.team,b.team);
 });

@@ -45,30 +45,34 @@ function OfficialActions({state,busy,execute}) {
   </section>;
 }
 
-function PairControl({state,busy,execute,demo=false}) {
-  const type=demo ? "configureDemoPair" : "configurePair";
+function PairControl({state,busy,execute,demo=false,practice=false}) {
+  const type=demo ? "configureDemoPair" : practice ? "configurePracticePair" : "configurePair";
   const {active,suggested,references}=state.pairSettings;
-  const selected=active ?? suggested;
+  const legacy=active?.length===2;
+  const selected=legacy ? [...active,...suggested.slice(2)] : suggested;
+  const playerName=id=>state.roster.find(player=>player.id===id)?.name;
   const missing=references.filter((_,index)=>!suggested[index]);
   return <section className="admin-box">
-    <h3>{demo ? "Turbo de la demo" : "Turbo del sorteo oficial"}</h3>
+    <h3>{demo ? "Turbo de la demo" : practice ? "Turbo del ensayo" : "Turbo del sorteo oficial"}</h3>
     {demo && <p>Para probar desde el primer sobre o giro, <a href="/demo">abre la demo</a> y pulsa Reiniciar demo.</p>}
     {active ? <>
-      <p>{active.map(id=>state.roster.find(player=>player.id===id)?.name).join(" y ")} · Mismo equipo</p>
+      <p>Mismo equipo · {active.slice(0,3).map(playerName).join(", ")}</p>
+      {legacy ? <p>Está activa la pareja anterior. Completa las dos fichas nuevas para actualizarla.</p> : <p>Otro equipo · {playerName(active[3])}</p>}
       <button className="secondary" disabled={busy} onClick={()=>execute({type,players:null})}>Desactivar turbo</button>
-    </> : <form className="control-body" key={JSON.stringify([state.photoScope,selected])} onSubmit={event=>{
+    </> : null}
+    {(!active || legacy) && <form className="control-body" key={JSON.stringify([state.photoScope,selected])} onSubmit={event=>{
       event.preventDefault();
       execute({type,players:new FormData(event.currentTarget).getAll("player").map(Number)});
     }}>
       {!!missing.length && <p>Revisa la selección. Falta una coincidencia única para {missing.join(" y ")}.</p>}
-      {!demo && !state.picks.length && <p>Si ambos están en el mismo bombo, se intercambiará uno con el jugador de nivel más cercano de un bombo contiguo de su posición. Los niveles se mantienen.</p>}
-      {references.map((name,index)=><label key={name}>Ficha de {name}
+      {!demo && !state.started && !state.picks?.length && <p>Si los dos primeros están en el mismo bombo, se intercambiará uno con el jugador de nivel más cercano de un bombo contiguo de su posición. Los niveles se mantienen.</p>}
+      {references.map((name,index)=><label key={name}>{index===3?"Otro equipo":index===2?"Arquero del grupo":"Mismo equipo"} · {name}
         <select required name="player" defaultValue={selected[index] ?? ""}>
           <option value="">Selecciona un jugador</option>
-          {state.roster.map(player=><option key={player.id} value={player.id}>{player.name} · {positionLabel(player.position)} · Bombo {player.pot} · #{player.id}</option>)}
+          {state.roster.filter(p=>index!==2 || p.position==="arquero").map(player=><option key={player.id} value={player.id}>{player.name} · {positionLabel(player.position)} · Bombo {player.pot} · #{player.id}</option>)}
         </select>
       </label>)}
-      <button className="primary" disabled={busy}>Activar turbo</button>
+      <button className="primary" disabled={busy}>{legacy?"Actualizar turbo":"Activar turbo"}</button>
     </form>}
   </section>;
 }
@@ -98,6 +102,7 @@ export function AdminPanel({state,busy,execute,refresh,children}) {
       </section>
     </div>
     <OfficialActions state={state} busy={busy} execute={execute}/>
+    {state.practiceSettings && <PairControl practice state={state.practiceSettings} busy={busy} execute={execute}/>}
     {state.demoSettings && <PairControl demo state={state.demoSettings} busy={busy} execute={execute}/>}
     {!!state.roster.length && <>
       {!state.done && <PairControl state={state} busy={busy} execute={execute}/>}
