@@ -6,10 +6,13 @@ import { demoKey, demoRows, photoRequest } from "../lib/portrait-client";
 import { positionLabel } from "../lib/tournament";
 import { eventTitle } from "../lib/event";
 
+const searchKey = text => text.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
+
 export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
   const [rows,setRows] = useState([]);
   const [open,setOpen] = useState(false);
   const [filter,setFilter] = useState("");
+  const [photoFilter,setPhotoFilter] = useState("all");
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);
   const [review,setReview] = useState(null);
@@ -59,7 +62,13 @@ export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
     } catch(e) {setMessage(e.message);}
     finally {setBusy(false);}
   }
-  const count = rows.filter(r=>r.status==="ready").length;
+  const byPlayer = new Map(rows.map(row=>[row.player,row]));
+  const hasPhoto = player=>byPlayer.get(player.id)?.status==="ready";
+  const count = state.roster.filter(hasPhoto).length;
+  const query = searchKey(filter);
+  const matches = state.roster.filter(p=>searchKey(p.name).includes(query));
+  const ready = matches.filter(hasPhoto).length;
+  const visible = matches.filter(p=>photoFilter==="all" || hasPhoto(p)===(photoFilter==="with"));
   return <section className="photo-panel">
     <dialog className="portrait-dialog" ref={dialog} aria-label="Cargar foto como organizador" onClose={()=>setUpload(null)}>
       {upload && <><button type="button" className="secondary" onClick={()=>setUpload(null)}>Cerrar</button>
@@ -76,15 +85,25 @@ export function PhotosPanel({demo,state,onPhotos,refreshDraw}) {
       "Envía cada enlace en privado. Admite una carga durante 7 días. Las fotos se muestran al público cuando el jugador sale sorteado."}</p>
       {message && <p role="status">{message}</p>}
       {!demo && !scope ? <button className="primary" disabled={busy} onClick={()=>change("initialize")}>Habilitar fotos para esta nómina</button> :
-      <><div className="photo-actions">{!demo && rows.length < state.roster.length && <button className="primary" disabled={busy} onClick={()=>change("batch")}>Crear enlaces faltantes</button>}<input type="search" placeholder="Buscar jugador" aria-label="Buscar jugador" value={filter} onChange={e=>setFilter(e.target.value)}/>
+      <><div className="photo-actions">{!demo && rows.length < state.roster.length && <button className="primary" disabled={busy} onClick={()=>change("batch")}>Crear enlaces faltantes</button>}
         <button className="secondary" disabled={busy} onClick={async()=>{
           setBusy(true);setMessage("");
           try {if(demo) loadDemo();else await refreshDraw();setMessage("Fotografías actualizadas.");}
           catch(e){setMessage(e.message)} finally {setBusy(false)}
         }}>Actualizar fotografías</button></div>
 
-      <div className="photo-list">{state.roster.filter(p=>p.name.toLowerCase().includes(filter.toLowerCase())).map(p=>{
-        const row=rows.find(r=>r.player===p.id);
+      <div className="photo-actions">
+        <input type="search" placeholder="Buscar jugador" aria-label="Buscar jugador" value={filter} onChange={e=>setFilter(e.target.value)}/>
+        <div className="photo-filters" role="group" aria-label="Filtrar por fotografía">
+          {[["all","Todos",matches.length],["with","Con fotografía",ready],["without","Sin fotografía",matches.length-ready]].map(([key,label,total])=>
+            <button type="button" key={key} aria-pressed={photoFilter===key} onClick={()=>setPhotoFilter(key)}>
+              {label} <b>{total}</b>
+            </button>)}
+        </div>
+      </div>
+      {!visible.length && <p role="status">No hay jugadores con estos filtros.</p>}
+      <div className="photo-list" key={photoFilter+":"+query}>{visible.map(p=>{
+        const row=byPlayer.get(p.id);
         const image=row && row.status==="ready" && (row.image || playerUrl("/api/photos?image="+row.version));
         const expired = row?.expires && Number(row.expires)<Date.now();
         const url = typeof window !== "undefined" ? location.origin+playerUrl("/foto#"+(demo?"demo-"+p.id:row?.token)) : "";
