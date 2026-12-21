@@ -53,7 +53,7 @@ export function TeamsBoard({ state, reveal }) {
       const newKit = reveal?.type === "kit" && reveal.team === team;
       return <article key={team} className="team-card" style={{ "--team-color": color?.hex ?? "#a6bac3" }}>
         <header className="team-head">
-          <div className={`kit${newKit ? " kit-revealed" : ""}`} key={newKit ? reveal.key : "kit"}><Shirt size={23} aria-hidden /></div>
+          <div className={`kit${newKit ? " kit-revealed" : color ? " assigned" : ""}`} key={newKit ? reveal.key : "kit"}><Shirt size={23} aria-hidden /></div>
           <div><h3>{teamName(state, team)}</h3><p>{color ? "Camiseta asignada" : "Camiseta por sortear"}</p></div>
           <span className="team-count">{picks.length}<span> / 11</span></span>
         </header>

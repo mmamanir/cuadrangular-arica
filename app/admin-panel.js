@@ -1,6 +1,7 @@
+import { ScheduleForm } from "./schedule-form";
 import { RefreshCw, RotateCcw, ShieldCheck, Trash2, Undo2 } from "lucide-react";
 import { positionLabel, stageOf, teamName, TOTAL } from "../lib/tournament";
-import { MATCH_LABELS, MatchBoard, TeamsBoard } from "./scoreboard";
+import { MatchBoard, TeamsBoard } from "./scoreboard";
 import { STEPS } from "./draw-controls";
 import "./admin.css";
 
@@ -68,19 +69,6 @@ function PairControl({state,busy,execute,demo=false}) {
   </section>;
 }
 
-function EditTimes({state,busy,execute}) {
-  return <form key={state.times.join()} className="admin-times" onSubmit={e=>{
-    e.preventDefault();
-    const times = new FormData(e.currentTarget).getAll("time");
-    execute({type:"reschedule",times});
-  }}>
-    {MATCH_LABELS.map((label,index)=><label key={label}>{label}
-      <input name="time" type="time" required defaultValue={state.times[index]}/>
-    </label>)}
-    <button className="primary" disabled={busy}>Guardar horarios</button>
-  </form>;
-}
-
 export function AdminPanel({state,busy,execute,refresh,children}) {
   const rehearsal = state.practiceSummary;
   const picks = new Map(state.picks.map(p => [p.id,p]));
@@ -121,7 +109,7 @@ export function AdminPanel({state,busy,execute,refresh,children}) {
     </>}
     {!!state.pairings.length && <div>
       <MatchBoard state={state}/>
-      {!!state.times.length && !state.done && <EditTimes state={state} busy={busy} execute={execute}/>}
+      {!!state.times.length && !state.done && <ScheduleForm key={state.times.join()} editing initial={state.times} busy={busy} onSave={times=>execute({type:"reschedule",times})}/>}
     </div>}
     {!!state.picks.length && <TeamsBoard state={state}/>}
   </div>;

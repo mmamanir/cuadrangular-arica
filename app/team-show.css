@@ -1,0 +1,29 @@
+.team-show {position:relative;isolation:isolate;overflow:hidden;display:grid;justify-items:center;gap:12px;padding:16px 8px;border:1px solid #496285;border-radius:14px;background:linear-gradient(#061125be,#07152b89),url(/estadio-arica.webp) center/cover;text-align:center}
+.show-celebration .is-emerging {width:min(225px,58vw)}
+.team-show h2,.team-summary h2 {font:800 clamp(28px,4vw,42px)/1 var(--heading);margin:0;text-transform:uppercase}
+.team-show h2 small {font-size:.6em;color:var(--accent)}
+.show-celebration {display:grid;justify-items:center;gap:14px;padding:22px 0}
+.show-celebration p {margin:0;font-size:18px}
+.show-celebration .pacific-card {width:min(225px,58vw)}
+.show-lineup {width:100%;display:grid;gap:7px;animation:show-arrive .45s both}
+.show-row {display:flex;justify-content:center;gap:clamp(5px,2vw,24px)}
+.show-player {min-width:0;grid-template-columns:minmax(0,1fr);width:min(23%,110px,8.6dvh);display:grid;justify-items:center;gap:2px;animation:show-arrive .48s ease-out both}
+.show-player:nth-child(2) {animation-delay:.08s}
+.show-player:nth-child(3) {animation-delay:.16s}
+.show-player:nth-child(4) {animation-delay:.24s}
+.show-player span {width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance;font:600 12px/1.05 var(--heading)}
+.show-player .pacific-card {width:100%}
+.show-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.team-summary .team-card {animation:show-arrive .45s both}
+.team-summary .team-card:nth-of-type(even) {animation-delay:.1s}
+.team-stats {padding:14px;background:var(--panel);border-radius:10px;margin-top:12px}
+.team-stats summary {cursor:pointer;font-weight:700}
+.team-stats table {width:100%;text-align:center;font-size:clamp(11px,2vw,14px);margin-top:12px}
+.team-stats th:first-child {text-align:left}
+.team-stats meter {display:block;width:90%;margin:auto;animation:show-bar .65s both;transform-origin:left}
+.team-stats td {width:17%;padding-block:4px}
+.team-card:has(.kit-revealed) .player-dot {animation:kit-change .75s both}
+.team-card .kit-revealed svg,.team-card .kit.assigned svg {fill:var(--team-color);stroke:#fff}
+@keyframes kit-change {50% {transform:scale(1.22);box-shadow:0 0 15px var(--team-color)}}
+@keyframes show-arrive {from{opacity:0;transform:translateY(15px) scale(.96)}}
+@keyframes show-bar {from{transform:scaleX(0)}}

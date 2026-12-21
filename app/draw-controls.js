@@ -1,3 +1,4 @@
+import { ScheduleForm } from "./schedule-form";
 import { useState } from "react";
 import { RosterEntry } from "./roster-entry";
 import { CalendarDays, Dice5, FileSpreadsheet, GitMerge, RotateCcw, Shirt, Trophy, UsersRound } from "lucide-react";
@@ -100,11 +101,9 @@ function PairingControl({ state, execute, busy }) {
 
 function ScheduleControl({ state, execute, busy, demo }) {
   const defaults = ["09:00", "10:00", "11:30", "12:30"];
-  return <form onSubmit={(event) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const order = form.get("order");
-    execute({ type: "schedule", times: form.getAll("time"), swap: order === "second" || (order === "random" && crypto.getRandomValues(new Uint8Array(1))[0] % 2 === 1) });
+  return <ScheduleForm initial={demo ? defaults : ["","","",""]} busy={busy} onSave={(times,order)=>{
+    const swap = order === "second" || (order === "random" && crypto.getRandomValues(new Uint8Array(1))[0] % 2 === 1);
+    execute({type:"schedule",times,swap});
   }}>
     <label htmlFor="order">Primer cruce</label>
     <select id="order" name="order" defaultValue="random">
@@ -113,11 +112,7 @@ function ScheduleControl({ state, execute, busy, demo }) {
         {pair.map((team) => teamName(state, team)).join(" vs. ")}
       </option>)}
     </select>
-    {MATCH_LABELS.map((label, index) => <label key={label} className="time-field">
-      {label}<input name="time" type="time" required defaultValue={demo ? defaults[index] : undefined} />
-    </label>)}
-    <button className="primary" disabled={busy}>Publicar horarios</button>
-  </form>;
+  </ScheduleForm>;
 }
 
 function ScoreControl({ state, execute, busy }) {
@@ -192,7 +187,7 @@ function RosterControl({ state,execute,upload,busy,reviewRoster,cancelReview }) 
   </div>;
 }
 
-export function DrawControls({ reviewRoster, cancelReview, practice, state, stage, demo, busy, execute, upload, reset }) {
+export function DrawControls({ reviewRoster, cancelReview, practice, state, stage, demo, busy, execute, upload, reset, closing }) {
   const [replacing,setReplacing]=useState(false);
   const draft=!demo && !practice && state.roster.length>0 && !state.confirmed;
   const canReplace=practice || draft;
@@ -210,7 +205,7 @@ export function DrawControls({ reviewRoster, cancelReview, practice, state, stag
     </div> : state.done ? <p>El torneo está cerrado.{!demo && !practice && !state.isAdmin && " Solo el administrador puede reabrirlo."}</p> : <>
       {stage === "roster" && <RosterControl state={state} execute={execute} reviewRoster={reviewRoster} cancelReview={cancelReview} busy={busy} upload={upload} />}
       {stage === "players" && <PickControl state={state} />}
-      {stage === "colors" && <ColorControl key={Object.keys(state.colors).length} state={state} execute={execute} busy={busy} />}
+      {stage === "colors" && !closing && <ColorControl key={Object.keys(state.colors).length} state={state} execute={execute} busy={busy} />}
       {stage === "pairings" && <PairingControl state={state} execute={execute} busy={busy} />}
       {stage === "schedule" && <ScheduleControl state={state} execute={execute} busy={busy} demo={demo} />}
       {stage === "results" && <ScoreControl key={state.matches.filter(Boolean).length} state={state} execute={execute} busy={busy} />}

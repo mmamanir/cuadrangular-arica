@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronsRight, FastForward, Shuffle, Zap } from "lucide-react";
-import { POSITIONS, TEAM_IDS, TOTAL, positionLabel, teamName } from "../lib/tournament";
+import { BATCH_STEP_MS, BATCH_HOLD_MS, POSITIONS, TEAM_IDS, TOTAL, positionLabel, teamName } from "../lib/tournament";
 import { cardFor } from "../lib/player-card";
 import { Portrait } from "./player-card";
 import "./quick-draw.css";
@@ -40,7 +40,6 @@ export function QuickDrawButtons({ assigned, mode, busy, execute }) {
 }
 
 const accents = ["#78e3ff", "#caff62", "#ffbb74", "#c8a6ff"];
-const intervalMs = 300;
 
 function TeamArrival({ state, team, picks, latest }) {
   const players = picks.filter(p => p.team === team);
@@ -66,7 +65,7 @@ function TeamArrival({ state, team, picks, latest }) {
   </article>;
 }
 
-export function QuickDrawShow({ state, start, mode, onFinish }) {
+export function QuickDrawShow({ state, start, mode, onFinish, onSkip }) {
   const dialog = useRef(null);
   const [reduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const end = state.picks.length;
@@ -82,11 +81,11 @@ export function QuickDrawShow({ state, start, mode, onFinish }) {
     const timer = window.setTimeout(() => {
       if (complete) onFinish();
       else setShown(value => value + 1);
-    }, complete ? 2000 : intervalMs);
+    }, complete ? BATCH_HOLD_MS : BATCH_STEP_MS);
     return () => window.clearTimeout(timer);
   }, [shown, complete, onFinish]);
 
-  return <dialog className="arrival-show" ref={dialog} aria-labelledby="arrival-title" onCancel={onFinish}>
+  return <dialog className="arrival-show" ref={dialog} aria-labelledby="arrival-title" onCancel={onSkip}>
     <div className="arrival-top">
       <div><small>{mode}</small>
         <h2 id="arrival-title">{complete ? (end === TOTAL ? "Equipos completos" : "Tanda completa") : "Sorteo rápido"}</h2>
@@ -99,7 +98,7 @@ export function QuickDrawShow({ state, start, mode, onFinish }) {
     </div>
     <div className="arrival-bottom">
       <span role="status">{complete ? <Check size={17}/> : <ChevronsRight size={18}/>} {shown - start} de {end - start} en esta tanda</span>
-      <button className="secondary" onClick={onFinish}>{!complete && <FastForward size={15}/>} {complete ? "Ver equipos" : "Saltar animación"}</button>
+      <button className="secondary" onClick={onSkip}>{!complete && <FastForward size={15}/>} {complete ? "Ver equipos" : "Saltar animación"}</button>
     </div>
   </dialog>;
 }

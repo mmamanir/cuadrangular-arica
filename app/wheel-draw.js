@@ -4,11 +4,8 @@ import { drawPresentation, SLOTS, positionLabel, teamName, wheelPool } from "../
 import { PlayerCard } from "./player-card";
 import "./wheel.css";
 
-const SPIN_MS = 3150;
-const STOP_MS = 720;
-const CARD_MS = 2750;
-export const WHEEL_PLAYBACK_MS = SPIN_MS + STOP_MS + CARD_MS;
-export const LAST_PLACE_MS = 1250 + CARD_MS;
+import { WHEEL_SPIN_MS as SPIN_MS, WHEEL_STOP_MS as STOP_MS, WHEEL_CARD_MS as CARD_MS,
+  LAST_PLACE_MS, WHEEL_PLAYBACK_MS } from "../lib/tournament";
 const PEG_COUNT = 24;
 const SECTORS = ["#1563a0", "#a72848", "#087566", "#573498"];
 const positions = {arquero:"Arqueros",defensa:"Defensas",medio:"Mediocampistas",delantero:"Delanteros"};

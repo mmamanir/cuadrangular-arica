@@ -86,7 +86,7 @@ export async function GET(request) {
     const state = selectDraw(stored,practice);
     const view=privateView ? await organizerView(state,practice,session,stored,dashboard) : await withPhotos(publicDraw(state),state.photoScope,practice);
     if (dashboard) dashboardDetails(view,stored,request);
-    return json({revision,state:view});
+    return json({revision,state:view,serverTime:Date.now()});
   } catch (error) {
     return failure(error);
   }
@@ -159,7 +159,7 @@ export async function POST(request) {
     if (command.type==="delete" && selected.photoScope) await Promise.all([revokeInvitations(selected.photoScope),closeSessions(selected.photoScope)]);
     const view = await organizerView(selectDraw(next,practice),practice,session,next,dashboard);
     if (dashboard) dashboardDetails(view,next,request);
-    return json({revision:revision+1,summary,state:view});
+    return json({revision:revision+1,summary,state:view,serverTime:Date.now()});
   } catch (error) {
     return failure(error);
   }

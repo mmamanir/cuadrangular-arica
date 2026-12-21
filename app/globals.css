@@ -90,6 +90,10 @@ input[type=file]::file-selector-button{border:0;border-radius:4px;padding:5px;ma
 .two-fields label{display:grid;gap:4px}
 .time-field{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .time-field input{max-width:135px}
+form input[type=time][aria-invalid=true] {outline:2px solid #ff8793;outline-offset:1px}
+.schedule-errors {flex-basis:100%;padding:10px 12px;background:#421f2c;border-left:3px solid #ff8793;border-radius:6px}
+.schedule-errors p {margin:0;color:#ffe1e4;font-size:14px;line-height:1.45}
+.schedule-errors p+p {margin-top:7px}
 .primary,.secondary{min-height:39px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:7px;font-weight:700;padding:7px 9px}
 .primary{background:var(--accent);color:var(--ink);border:1px solid var(--accent)}
 .primary:enabled:hover{background:#dcff9a}
